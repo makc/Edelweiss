@@ -1220,7 +1220,7 @@ function Interaction() {
 			char: dialogueChars.lady,
 			story: [
 				{ m: `This cliff is very high, you could die if you fall.` },
-				{ m: `But the view is quite nice, isn&rsquo;t it?`}
+				{ m: `But the view is quite nice, isn&rsquo;t it?` }
 			]
 		},
 
@@ -1424,9 +1424,9 @@ function Interaction() {
 		'npc-respawn-7' : {
 			char: dialogueChars.alpinist,
 			story: [
-				{ m: `Going up there too? You&rsquo;re braver than me!` },
-				{ m: `I&rsquo;m not risking my neck for a view.` },
-				{ m: `I&rsquo;m staying right here, with some good stuff to keep the cold away.`},
+				{ m: 'Going up there too? You&rsquo;re braver than me!' },
+				{ m: 'I&rsquo;m not risking my neck for a view.' },
+				{ m: 'I&rsquo;m staying right here, with some good stuff to keep the cold away.' },
 				{ question: 'Care to stop by when I open another bottle?', answers: [
 					{ m: 'I might!', next: 'yes' },
 					{ m: 'I can&rsquo;t', next: 'no' }
@@ -1441,28 +1441,32 @@ function Interaction() {
 		'npc-respawn-8' : {
 			char: dialogueChars.alpinist,
 			story: [
-				{ question: 'Hi ! Do you want to save your progression ?', answers: [
-					{ m: 'Yes', next: 'yes' },
-					{ m: 'No', next: 'no' }
+				{ m: 'I think it&rsquo;s going to rain? Or maybe that&rsquo;s just my knees...' },
+				{ m: 'Doesn&rsquo;t matter though, it&rsquo;s nice and dry under here.' },
+				{ question: 'Come by when you need to get out of the rain.', answers: [
+					{ m: 'Thank you', next: 'yes' },
+					{ m: 'I&rsquo;ll pass', next: 'no' }
 				] },
-				{ label: 'yes', m: 'Your progression is saved, see you soon !', onCall: ()=> {
+				{ label: 'yes', m: 'Always glad to help. Better safe than soaked!.', onCall: ()=> {
 					gameState.setSavedPosition( 8 );
 				}, end: true },
-				{ label: 'no', m: 'Ho ? OK...', end: true  }
+				{ label: 'no', m: 'Alright then. Don&rsquo;t let the rain catch you.', end: true  }
 			]
 		},
 
 		'npc-respawn-9' : {
 			char: dialogueChars.alpinist,
 			story: [
-				{ question: 'Hi ! Do you want to save your progression ?', answers: [
-					{ m: 'Yes', next: 'yes' },
-					{ m: 'No', next: 'no' }
+				{ m: 'You made it all the way to the top! Well done! Quite a climb, yeah?' },
+				{ m: 'Rain? Nonsense! Nothing but clear skies for the next few days.' },
+				{ question: 'I brought my gear up here to get a good look at the stars. Feel free to join me if you like.', answers: [
+					{ m: 'I&rsquo;d like that', next: 'yes' },
+					{ m: 'Boring', next: 'no' }
 				] },
-				{ label: 'yes', m: 'Your progression is saved, see you soon !', onCall: ()=> {
+				{ label: 'yes', m: 'Wonderful! It&rsquo;s going to be quite a show tonight.', onCall: ()=> {
 					gameState.setSavedPosition( 9 );
 				}, end: true },
-				{ label: 'no', m: 'Ho ? OK...', end: true  }
+				{ label: 'no', m: 'That&rsquo;s alright. Enjoy the view.', end: true  }
 			]
 		},
 
