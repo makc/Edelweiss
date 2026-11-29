@@ -4,7 +4,7 @@ var scene, camera, input, atlas,
     gltfLoader, cameraControl, stamina, interaction,
     dynamicItems, textureLoader, fileLoader, mapManager,
     socketIO, optimizer, gameState, ambientLight,
-    assetManager, soundMixer, renderer, composer, fxaaPass ;
+    assetManager, soundMixer, renderer ;
 
 var characterAnimations = {};
 
@@ -31,13 +31,6 @@ window.addEventListener( 'resize', ()=> {
         //
 
         renderer.setSize( world.clientWidth, world.clientHeight );
-        composer.setSize( world.clientWidth, world.clientHeight );
 
-        //
-
-        var pixelRatio = renderer.getPixelRatio();
-
-        fxaaPass.material.uniforms[ 'resolution' ].value.x = 1 / ( world.clientWidth * pixelRatio );
-        fxaaPass.material.uniforms[ 'resolution' ].value.y = 1 / ( world.clientHeight * pixelRatio );
     };
 });

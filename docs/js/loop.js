@@ -20,16 +20,7 @@ function loop() {
 
     //
 
-    if ( optimizer &&
-         optimizer.params.level <= 1 ) {
-
-        composer.render();
-
-    } else if ( optimizer ) {
-
-        renderer.render( scene, camera );
-
-    };
+    renderer.render( scene, camera );
 
     // UPDATE LOGIC
     

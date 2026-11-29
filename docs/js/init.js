@@ -3,7 +3,7 @@ function init() {
 
     scene = new THREE.Scene();
 
-    camera = new THREE.PerspectiveCamera( 60, window.innerWidth/window.innerHeight, 0.04, 23.5 );
+    camera = new THREE.PerspectiveCamera( 60, window.innerWidth/window.innerHeight, 0.01, 25 );
 
     // a directional light is later added on the CameraControl module,
     // since this latter will follow the camera movements
@@ -24,25 +24,9 @@ function init() {
     });
 
     renderer.autoClear = false;
-    renderer.setPixelRatio( window.devicePixelRatio );
+    renderer.setPixelRatio( 2 );
     renderer.setSize( window.innerWidth, window.innerHeight );
     renderer.shadowMap.enabled = true ;
-
-    // anti-aliasing setup
-
-    var renderPass = new THREE.RenderPass( scene, camera );
-
-    fxaaPass = new THREE.ShaderPass( THREE.FXAAShader );
-    fxaaPass.needsSwap = false;
-
-    var pixelRatio = renderer.getPixelRatio();
-
-    fxaaPass.material.uniforms[ 'resolution' ].value.x = 1 / ( window.innerWidth * pixelRatio );
-    fxaaPass.material.uniforms[ 'resolution' ].value.y = 1 / ( window.innerHeight * pixelRatio );
-
-    composer = new THREE.EffectComposer( renderer );
-    composer.addPass( renderPass );
-    composer.addPass( fxaaPass );
 
     /////////////////////
     ///   MISC

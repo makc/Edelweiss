@@ -33,20 +33,15 @@ function Optimizer() {
     */
 	function optimize() {
 
-		// Will disable FXAA
+		// set pixel ratio to 1
 		if ( params.level == 0 ) {
 
 			renderer.setPixelRatio( 1 );
 			params.level = 1 ;
 
-		// set pixel ratio to 1, which has effect mostly on smartphones
-		} else if ( params.level == 1 ) {
-
-			params.level = 2 ;
-
 		// Remove the shadow from the dynamic objects,
 		// and stop rendering shadows dynamically
-		} else if ( params.level == 2 ) {
+		} else if ( params.level == 1 ) {
 
 			assetManager.toggleCharacterShadows( false );
 
@@ -54,14 +49,14 @@ function Optimizer() {
 				renderer.shadowMap.enabled = false;
 			}, 0);
 
-	    	params.level = 3 ;
+			params.level = 2 ;
 
-		} else if ( params.level == 3 ) {
+		} else if ( params.level == 2 ) {
 
 			camera.far = 11.5 ;
 			camera.updateProjectionMatrix();
 
-			params.level = 4 ;
+			params.level = 3 ;
 
 		};
 
@@ -80,32 +75,27 @@ function Optimizer() {
 
 			return
 
-		// enable FXAA
+		// set pixel ratio to 2
 		} else if ( params.level == 1 ) {
 
-			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setPixelRatio( 2 );
 			params.level = 0 ;
 
-		// set pixel ratio to the default device pixel ratio
-		} else if ( params.level == 2 ) {
-
-			params.level = 1 ;
-
 		// enable shadows on dynamic objects
-		} else if ( params.level == 3 ) {
+		} else if ( params.level == 2 ) {
 
 			renderer.shadowMap.enabled = true;
 
 			assetManager.toggleCharacterShadows( true );
 
-	    	params.level = 2 ;
+			params.level = 1 ;
 
-		} else if ( params.level == 4 ) {
+		} else if ( params.level == 3 ) {
 
-			camera.far = 23.5 ;
+			camera.far = 25 ;
 			camera.updateProjectionMatrix();
 
-			params.level = 3 ;
+			params.level = 2 ;
 
 		};
 
