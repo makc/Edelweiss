@@ -127,6 +127,10 @@ function Interaction() {
 				getBonus( 'bonus-glider' );
 				break;
 
+			case 'chiral_crystal.glb':
+				getBonus( 'chiral_crystal.glb' );
+				break;
+
 			case 'bonus-boots' :
 				getBonus( 'bonus-boots' );
 				break;
@@ -618,6 +622,22 @@ function Interaction() {
 			},
 
 			message : 'Your hands just got stronger! <br>You should now be able to glide in the air.'
+
+		},
+
+		'chiral_crystal.glb' : {
+
+			isFound: false,
+
+			onGet : function() {
+
+				controler.permission.airborne = true ;
+
+				assetManager.deleteBonus( 'chiral_crystal.glb' );
+
+			},
+
+			message: 'Keep on keeping on!'
 
 		},
 

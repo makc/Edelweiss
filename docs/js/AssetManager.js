@@ -412,7 +412,23 @@ function AssetManager() {
 
 			const model = THREE.SkeletonUtils.clone( glb.scene );
 			miscModels.set( logicCube, model );
-			setLambert( model, bonus );
+
+			if ( logicCube.tag == 'chiral_crystal.glb' ) {
+				model.traverse( function (obj) {
+					if ( obj.type == 'Mesh' ) {
+						obj.castShadow = true;
+						obj.material.envMap = scene.background;
+						obj.material.envMapIntensity = 1.3;
+					}
+				} );
+
+				// enable removing it via deleteBonus call
+				bonusCubes[ logicCube.tag ] = logicCube;
+			}
+
+			else {
+				setLambert( model, bonus );
+			}
 
 			if( glb.animations.length > 0 ) {
 				// play all clips
