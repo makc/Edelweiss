@@ -1389,14 +1389,15 @@ function Interaction() {
 		'npc-respawn-6' : {
 			char: dialogueChars.alpinist,
 			story: [
-				{ question: 'Hi ! Do you want to save your progression ?', answers: [
-					{ m: 'Yes', next: 'yes' },
-					{ m: 'No', next: 'no' }
+				{ m: 'You look exhausted. Come sit by the fire, the mountain isn&rsquo;t going anywhere.' },
+				{ question: 'I&rsquo;ll be camping here for a while. Feel free to stop by my tent when you need to rest.', answers: [
+					{ m: 'Thanks, I will', next: 'yes' },
+					{ m: 'No need', next: 'no' }
 				] },
-				{ label: 'yes', m: 'Your progression is saved, see you soon !', onCall: ()=> {
+				{ label: 'yes', m: 'Great! Just don&rsquo;t mind the mess in there.', onCall: ()=> {
 					gameState.setSavedPosition( 6 );
 				}, end: true },
-				{ label: 'no', m: 'Ho ? OK...', end: true  }
+				{ label: 'no', m: 'Alright then. Watch your step around the rocks.', end: true  }
 			]
 		},
 

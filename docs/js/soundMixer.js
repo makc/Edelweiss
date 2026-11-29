@@ -43,7 +43,7 @@ function SoundMixer() {
 
 	const SFX_PARAMS = {
 		alcoholic: {
-			volume: 1,
+			volume: 0.5,
 			distance: 1.5,
 			maxDistance: 2.5,
 			playSpeedVarying: 0.2
