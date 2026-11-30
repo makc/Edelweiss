@@ -92,6 +92,28 @@ function MapManager() {
 
 				gltfLoader.load( url, function( glb ) {
 
+					if ( url.includes( 'boat.glb' ) ) {
+
+						glb.scene.traverse( function( child ) {
+							if ( child.material ) {
+								child.material = new THREE.MeshPhongMaterial({
+									shininess: 0, specular: 0, dithering: true,
+									map: child.material.map,
+									side: THREE.FrontSide
+								});
+								child.castShadow = true;
+								child.receiveShadow = true;
+							};
+						});
+
+						maps[ mapName ].add( glb.scene );
+
+						record[ url ] = true;
+
+						return resolve();
+
+					};
+
 					var meshes = {};
 
 					glb.scene.traverse( function( child ) {
