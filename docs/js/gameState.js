@@ -671,6 +671,47 @@ function GameState() {
 
     //
 
+	function endGame() {
+
+        atlas.debug( false );
+
+        cancelAnimationFrame( loopRequest );
+
+        soundMixer.animStart();
+
+        domBlackScreen.classList.remove( 'hide-black-screen' );
+        domBlackScreen.classList.add( 'show-black-screen' );
+
+        // disable the keyboard
+        params.isGamePaused = true;
+
+        // the game does not need to recover from this, so just
+        // remove dom elements that have active input listeners
+        // and stamina bars
+        [
+            domActionButton,
+            domJoystickContainer,
+            document.getElementById('char-container'),
+            document.getElementById('talk-container'),
+            document.getElementById('stamina-bar')
+        ].forEach( element => element.remove() );
+
+        socketIO.stop();
+
+        setTimeout( () => {
+
+            domBlackScreen.classList.remove( 'show-black-screen' );
+            domBlackScreen.classList.add( 'hide-black-screen' );
+
+            soundMixer.animEnd(); // TODO what here
+
+            rollCredits();
+
+        }, 250 );
+	};
+
+    //
+
 	return {
 		die,
 		params,
@@ -682,6 +723,7 @@ function GameState() {
         endPassGateAnim,
         setSavedPosition,
         debugLoadGraph,
+        endGame
 	};
 
 };

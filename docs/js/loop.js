@@ -1,6 +1,6 @@
 
 var loopCount = 0 ;
-var ticks, clockDelta;
+var loopRequest, ticks, clockDelta;
 
 function loop() {
 
@@ -8,7 +8,7 @@ function loop() {
 
     clockDelta = clock.getDelta();
 
-    requestAnimationFrame( loop );
+    loopRequest = requestAnimationFrame( loop );
 
     // If performances are low,
     // reduce graphic quality to get at least 45FPS

@@ -5,7 +5,7 @@ function SocketIO() {
 	// there would be trivial, but only Felix Mariotto can do it. so instead this fork
 	// will use free-as-in-beer google service (firebase) but only in multiplayer mode
 
-	var database, playerInfo, playerInfoHandler, playerLeftHandler, serverTime = 0;
+	var database, playerInfo, playerInfoHandler, playerLeftHandler, serverTime = 0, i1, i2;
 
 	function joinGame( id, pass, name ) {
 
@@ -52,7 +52,7 @@ function SocketIO() {
 
 		// hunt zombie players down
 
-		setInterval( function() {
+		i1 = setInterval( function() {
 
 			const numberOfPlayers = 1 + Object.keys( characterAnimations ).length;
 
@@ -94,7 +94,7 @@ function SocketIO() {
 
 		};
 
-		setInterval( function() {
+		i2 = setInterval( function() {
 
 			charaAnim.getPlayerState( playerInfo );
 
@@ -170,7 +170,22 @@ function SocketIO() {
 		socket.on( 'playerLeft', handler );
 	};
 
+	function stop() {
+		// stop any network activity
+		if ( database ) {
+			clearInterval( i1 );
+			clearInterval( i2 );
+			database.app.delete();
+			database = undefined;
+			// remove any players
+			for ( var id in characterAnimations ) {
+				playerLeftHandler?.( id );
+			}
+		}
+	};
+
 	return {
+		stop,
 		joinGame,
 		onPlayerUpdates,
 		onPlayerDisconnects

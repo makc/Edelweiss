@@ -417,7 +417,7 @@ function AssetManager() {
 				model.traverse( function (obj) {
 					if ( obj.type == 'Mesh' ) {
 						obj.castShadow = true;
-						obj.material.envMap = scene.background;
+						obj.material.envMap = mapManager.reflectionCube;
 						obj.material.envMapIntensity = 1.3;
 					}
 				} );

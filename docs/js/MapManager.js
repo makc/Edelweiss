@@ -297,6 +297,7 @@ function MapManager() {
 	//
 
 	return {
+		reflectionCube,
 		getFileName,
 		switchMap,
 		params

@@ -1404,7 +1404,12 @@ function Atlas() {
 
 	//
 
-	function debug() {
+	function debug( show ) {
+
+		// if show argument is specified, do not toggle
+		if ( show === !!helpers ) {
+			return;
+		}
 
 		if ( helpers ) {
 
