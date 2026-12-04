@@ -19,18 +19,13 @@ window.addEventListener('load', ()=> {
 
 window.addEventListener( 'resize', ()=> {
 
-    if ( cameraControl ) cameraControl.adaptFOV() ;
-
     if ( camera ) {
 
-        let world = document.getElementById( 'black-screen' );
-
-        camera.aspect = world.clientWidth / world.clientHeight;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.fov = utils.calculateCameraFov( window.innerWidth, window.innerHeight );
         camera.updateProjectionMatrix();
 
-        //
-
-        renderer.setSize( world.clientWidth, world.clientHeight );
+        renderer.setSize( window.innerWidth, window.innerHeight );
 
     };
 });

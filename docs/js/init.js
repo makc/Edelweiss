@@ -3,7 +3,10 @@ function init() {
 
     scene = new THREE.Scene();
 
-    camera = new THREE.PerspectiveCamera( 60, window.innerWidth/window.innerHeight, 0.01, 25 );
+    camera = new THREE.PerspectiveCamera(
+        utils.calculateCameraFov( window.innerWidth, window.innerHeight ),
+        window.innerWidth / window.innerHeight, 0.01, 25
+    );
 
     // a directional light is later added on the CameraControl module,
     // since this latter will follow the camera movements

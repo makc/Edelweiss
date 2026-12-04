@@ -88,31 +88,9 @@ function CameraControl( player, camera ) {
 	/// INIT
 	///////////
 
-	adaptFOV();
-
 	resetCameraPos();
 
 	scene.add( camera );
-
-	// Set the FOV depending on wether the display
-	// is horizontal or vertical
-	function adaptFOV() {
-
-		// display is vertical
-		if ( window.innerHeight > window.innerWidth ) {
-
-			camera.fov = 110 ;
-			camera.updateProjectionMatrix();
-
-		// display is horizontal
-		} else {
-
-			camera.fov = 90 ;
-			camera.updateProjectionMatrix();
-
-		};
-
-	};
 
 	////////////////////////
 	///   UPDATE
@@ -491,7 +469,6 @@ function CameraControl( player, camera ) {
 	return {
 		update,
 		directionalLight,
-		adaptFOV,
 		CAMERA_WIDTH,
 		resetCameraPos,
 		hideLight,

@@ -136,6 +136,12 @@ function Utils() {
 
     };
 
+    // Adapt camera's field of view to the screen dimensions
+    // base = 135 sets fov to 90 degrees at width / height = 2 / 3
+
+    function calculateCameraFov ( width, height, base = 135, min = 60, max = 110 ) {
+        return Math.min( max, Math.max( min, base * height / width ) );
+    };
 
     // Orbiting particles shared by the dash charge and the bonuses.
 
@@ -331,6 +337,7 @@ function Utils() {
     return {
         makeFire,
         makeParticles,
+        calculateCameraFov,
         randomDisplayName,
         randomString,
         stringHash,
