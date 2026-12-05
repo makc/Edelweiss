@@ -53,7 +53,7 @@ function rollCredits() {
     creditsScene.add( water );
 
     const canFWidth = renderer.getContext().getSupportedExtensions().includes( 'OES_standard_derivatives' );
-    const now = Date.now(), time = { value: now };
+    const now = Date.now(), time = { value: now }, waterInvModelView = { value: new THREE.Matrix4() };
 
     function addWaves( m ) {
 
@@ -71,12 +71,7 @@ function rollCredits() {
             }`;
 
             p.uniforms.uTime = time;
-
-            const invModelView = new THREE.Matrix4();
-            invModelView.getInverse( water.modelViewMatrix );
-            p.uniforms.uInvModelView = {
-                value: invModelView
-            };
+            p.uniforms.uInvModelView = waterInvModelView;
 
             p.uniforms.uSky = {
                 value: scene.background
@@ -275,6 +270,14 @@ function rollCredits() {
     addWaves( hullMaterial );
     hull.material = hullMaterial;
 
+    const updateUniforms = function( t ) {
+
+        time.value = ( t - now ) * 0.001;
+
+        waterInvModelView.value.getInverse( water.modelViewMatrix );
+
+    };
+
     const creditsLoop = function() {
 
         const t = Date.now();
@@ -287,12 +290,12 @@ function rollCredits() {
         time.value = ( t - now ) * 0.001;
 
 
-        /* todo wtf make the shader work with rotation
-        const b = (t % 1000) / 1000, r = 3.5;
+        const b = 2 * Math.PI * (t % 5000) / 5000, r = 3.5;
         creditsCamera.position.set( Math.sin(b) * r, 2, Math.cos(b) * r );
-        creditsCamera.lookAt( 0, 0, 0 ); */
+        creditsCamera.lookAt( 0, 0, 0 );
 
 
+        updateUniforms( t );
         renderer.render( creditsScene, creditsCamera );
 
         requestAnimationFrame( creditsLoop );
