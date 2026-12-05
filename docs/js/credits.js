@@ -18,7 +18,7 @@ function rollCredits() {
     const ambientLight = new THREE.HemisphereLight( '#FFF', '#A97', 0.6 );
     creditsScene.add( ambientLight );
 
-    const creditsCamera = new THREE.PerspectiveCamera( 90, window.innerWidth / window.innerHeight, 0.01, 25 );
+    const creditsCamera = new THREE.PerspectiveCamera( 90, window.innerWidth / window.innerHeight, 0.2, 42 );
     creditsCamera.position.set( -1, 2, -3 );
     creditsCamera.lookAt( 0, 0, 0 );
 
@@ -37,7 +37,7 @@ function rollCredits() {
     const clip = action.getClip();
     const armature = hero.getObjectByName( 'Armature' );
     const mixer = new THREE.AnimationMixer( armature );
-    mixer.clipAction( clip ).play().weight = 1;
+    mixer.clipAction( clip ).reset().play().weight = 1;
     mixer.update( 0 );
     // lean back to place both feet on the deck
     armature.rotation.set( 0, 0.5, -Math.PI / 2 );
@@ -52,10 +52,17 @@ function rollCredits() {
     );
     creditsScene.add( water );
 
+    const canFWidth = renderer.getContext().getSupportedExtensions().includes( 'OES_standard_derivatives' );
+    const now = Date.now(), time = { value: now };
+
     function addWaves( m ) {
-        m.extensions = {
-            derivatives: true
+
+        if ( canFWidth ) {
+            m.extensions = {
+                derivatives: true
+            };
         };
+
         m.onBeforeCompile = function( p ) {
             p.vertexShader = `
                 varying vec3 vMvPos;
@@ -63,13 +70,7 @@ function rollCredits() {
                 vMvPos = mvPosition.xyz;
             }`;
 
-            const now = Date.now();
-
-            p.uniforms.uTime = {
-                get value() {
-                    return ( Date.now() - now ) * 0.001
-                }
-            };
+            p.uniforms.uTime = time;
 
             const invModelView = new THREE.Matrix4();
             invModelView.getInverse( water.modelViewMatrix );
@@ -77,15 +78,21 @@ function rollCredits() {
                 value: invModelView
             };
 
+            p.uniforms.uSky = {
+                value: scene.background
+            };
+
             p.fragmentShader = `
                 varying vec3 vMvPos;
                 uniform mat4 uInvModelView;
                 uniform float uTime;
+                uniform samplerCube uSky;
                 // apparently matrices are set by three all the time
                 uniform mat4 modelViewMatrix;
                 uniform mat4 projectionMatrix;
 
                 // based on https://www.shadertoy.com/view/7cByW1
+                #define BOAT_SPEED  3.0
                 #define DRAG_MULT   0.30
                 #define SUN         normalize(vec3(-1.0, 0.5, -1.0))
 
@@ -103,19 +110,21 @@ function rollCredits() {
                 #define LIT_AT      0.62        // above: lit tone
 
                 // static V-shaped wave (plan view): V_PEAK at the vertex, 0 at the outer ends of both arms
-                #define V_PEAK        0.5
-                #define V_LEN         6.0              // length of each arm
-                #define V_HALF_ANGLE  0.5              // radians, half the opening of the V
-                #define V_WIDTH       0.6              // half-width of the ridge
-                #define V_CENTER      vec2(20.0, 5.0)  // vertex position on the xz plane
+                #define V_PEAK        0.8
+                #define V_LEN         8.0              // length of each arm
+                #define V_HALF_ANGLE  0.6              // radians, half the opening of the V
+                #define V_WIDTH       0.5              // half-width of the ridge
+                #define V_CENTER      vec2(-1.5, 0.0)  // vertex position on the xz plane
+                #define V_CENTER2     vec2(2.2, 0.0)
 
                 // foam on the highest part of the V
                 #define FOAM_COL      vec3(1.0, 1.0, 1.0)
                 #define FOAM_AT       0.55             // fraction of V_PEAK above which foam appears (lower = more foam)
-                #define FOAM_RAGGED   0.18             // how much the procedural waves break up the foam edge
+                #define V_RAGGED      0.25             // how much the noise perturbs the ridge profile (height and edge)
 
                 // sum of exp(sin) waves; each wave drags the sample position for the next one
                 float getwaves(vec2 pos, int iterations) {
+                    pos.x -= BOAT_SPEED * uTime;
                     float phase = length(pos) * 0.1;
                     float iter = 0.0, freq = 1.0, speed = 2.0, weight = 1.0, sum = 0.0, total = 0.0;
                     for (int i = 0; i < 16; i++) {
@@ -134,31 +143,53 @@ function rollCredits() {
                     return sum / total;
                 }
 
-                // one arm of the V: linear taper along the arm, triangular profile across it
+                #define FOAM_FREQ     2.5
+
+                // ragged-edge modulation, roughly -1..1, in arm coordinates: q.x along the arm, q.y across it.
+                // the pattern slides along the arm over time
+                float foamNoise(vec2 q) {
+                    q.x -= uTime * BOAT_SPEED;                        // shift along the arm over time
+                    q *= FOAM_FREQ;                                   // finer detail
+                    q += 0.35 * vec2(sin(q.y * 2.3), cos(q.x * 1.9)); // warp so it isn't gridlike
+                    return 0.50 * sin(q.x * 3.1 + q.y * 1.3)
+                        + 0.30 * sin(q.y * 5.7 - q.x * 2.2)
+                        + 0.20 * sin((q.x + q.y) * 11.0);
+                }
+
+                // one arm of the V: linear taper along the arm, triangular profile across it, with ragged noise
                 float vWaveArm(vec2 p, vec2 dir) {
-                float t = clamp(dot(p, dir) / V_LEN, 0.0, 1.0);  // 0 at vertex, 1 at arm end
-                float d = length(p - dir * V_LEN * t);           // distance to the arm's centerline
-                return (1.0 - t) * max(0.0, 1.0 - d / V_WIDTH);
+                    float along = dot(p, dir);
+                    float t = clamp(along / V_LEN, 0.0, 1.0);        // 0 at vertex, 1 at arm end
+                    float d = length(p - dir * V_LEN * t);           // distance to the arm's centerline
+                    vec2 q = vec2(along, dot(p, vec2(-dir.y, dir.x)));
+                    float profile = max(0.0, 1.0 - d / V_WIDTH + V_RAGGED * foamNoise(q));
+                    return (1.0 - t) * profile;
                 }
 
                 float vWave(vec2 p) {
                     p -= V_CENTER;
-                    float s = sin(V_HALF_ANGLE), c = cos(V_HALF_ANGLE);
-                    // arms trail toward the camera (-z); flip c to -c to open the V away instead
-                    return V_PEAK * max(vWaveArm(p, vec2( s, -c)),
-                                        vWaveArm(p, vec2(-s, -c)));
+                    p.y = abs(p.y);
+                    return V_PEAK * vWaveArm(p, vec2(cos(V_HALF_ANGLE), sin(V_HALF_ANGLE)));
+                }
+
+                #define V_DIST        0.6
+
+                float vWave2(vec2 p) {
+                    p -= V_CENTER2;
+                    p.y = abs(p.y) - 0.5 * V_DIST;                   // fold, then move to the right arm's centerline
+                    return V_PEAK * vWaveArm(p, vec2(1.0, 0.0));
                 }
 
                 // water height without the -1 offset: procedural waves + the V
                 float surfaceH(vec2 p, int iterations) {
-                    return getwaves(p, iterations) + vWave(p);
+                    return max(getwaves(p, iterations), vWave(p) + vWave2(p));
                 }
 
                 // distance from the camera to the water surface, marched along the ray
                 float raymarchwater(vec3 origin, vec3 ray) {
                     vec3 start = origin, pos = start;
                     for (int i = 0; i < 64; i++) {
-                        float height = getwaves(pos.xz, 12);
+                        float height = surfaceH(pos.xz, 12); //getwaves(pos.xz, 12);
                         if (height + 0.01 > pos.y) return distance(pos, origin);
                         pos += ray * (pos.y - height);
                     }
@@ -168,7 +199,7 @@ function rollCredits() {
 
                 // anti-aliased hard step: 0 below edge, 1 above
                 float sstep(float x, float edge) {
-                    float w = max(fwidth(x), 1e-5);
+                    float w = ${ canFWidth ? 'max(fwidth(x), 1e-5)' : '1e-5' };
                     return smoothstep(edge - w, edge + w, x);
                 }
 
@@ -185,8 +216,10 @@ function rollCredits() {
                     vec3 origin = pos + offset;
 
                     float dist = raymarchwater(origin, ray);
+                    vec3 hit = origin + ray * dist;
+
                     if (dist < length(offset)) {
-                        vec3 hit = origin + ray * dist;
+                        //vec3 hit = origin + ray * dist;
 
                         // normal from height differences (including the V), flattened with distance
                         float H = surfaceH(hit.xz, 16);
@@ -200,7 +233,7 @@ function rollCredits() {
                         col = mix(col, WATER_LIGHT, sstep(ndl, LIT_AT));
 
                         // white foam around the crest of the V (hard toon edge, slightly broken up by the waves)
-                        float crest = vWave(hit.xz) / V_PEAK + FOAM_RAGGED * (getwaves(hit.xz, 16) - 0.35);
+                        float crest = (vWave(hit.xz) + vWave2(hit.xz)) / V_PEAK;
                         col = mix(col, FOAM_COL, sstep(crest, FOAM_AT));
 
                         // sky-tinted band at grazing view angles
@@ -217,9 +250,22 @@ function rollCredits() {
 
                         gl_FragColor = vec4(col, 1.0);
                     }
+
+                    // try to fade into the skybox
+                    vec3 skyDir = inverseTransformDirection(vMvPos, viewMatrix);
+                    gl_FragColor.rgb = mix(
+                        gl_FragColor.rgb,
+                        textureCube(uSky, vec3(-skyDir.x, skyDir.yz)).rgb,
+                        smoothstep(20.0, 40.0, min(
+                            // distance to the camera plane
+                            -vMvPos.z,
+                            // distance to the hit
+                            length(hit - uInvModelView[3].xyz)
+                        ))
+                    );
                 }
             }`;
-        }
+        };
     };
 
     addWaves( water.material );
@@ -235,7 +281,16 @@ function rollCredits() {
         const a = 2 * Math.PI * ( t % 2026 ) / 2026;
 
         boat.rotation.y = 0.05 * ( Math.sin( a ) + 1 );
-        boat.position.y = 0.1 * Math.sin( a ) - 0.5;
+        boat.position.y = 0.1 * Math.sin( a ) - 0.3;
+
+
+        time.value = ( t - now ) * 0.001;
+
+
+        /* todo wtf make the shader work with rotation
+        const b = (t % 1000) / 1000, r = 3.5;
+        creditsCamera.position.set( Math.sin(b) * r, 2, Math.cos(b) * r );
+        creditsCamera.lookAt( 0, 0, 0 ); */
 
 
         renderer.render( creditsScene, creditsCamera );
