@@ -10,7 +10,7 @@ function rollCredits() {
 
     // sun
     const directionalLight = scene.getObjectByProperty( 'type', 'DirectionalLight' );
-    directionalLight.position.set( -10, 5, -10 );
+    directionalLight.position.set( -10, 5, -11 );
     directionalLight.visible = true;
     creditsScene.add( directionalLight );
 
@@ -89,7 +89,7 @@ function rollCredits() {
                 // based on https://www.shadertoy.com/view/7cByW1
                 #define BOAT_SPEED  3.0
                 #define DRAG_MULT   0.30
-                #define SUN         normalize(vec3(-1.0, 0.5, -1.0))
+                #define SUN         normalize(vec3(-1.0, 0.5, -1.1))
 
                 // palette
                 #define WATER_DEEP  vec3(0.040, 0.230, 0.470)
@@ -98,24 +98,14 @@ function rollCredits() {
                 #define SKY_LOW     vec3(0.550, 0.780, 0.920)
                 #define SKY_MID     vec3(0.300, 0.600, 0.880)
                 #define SKY_HIGH    vec3(0.140, 0.400, 0.760)
-                #define SUN_COL     vec3(1.000, 0.960, 0.700)
+                #define SUN_COL     vec3(1.000, 0.980, 0.800)
+                #define FOAM_COL    vec3(1.000, 1.000, 1.000)
 
                 // toon thresholds (dot(normal, sun) is ~0.45 on flat water)
                 #define SHADE_AT    0.30        // below: shadow tone
                 #define LIT_AT      0.62        // above: lit tone
 
-                // static V-shaped wave (plan view): V_PEAK at the vertex, 0 at the outer ends of both arms
-                #define V_PEAK        0.8
-                #define V_LEN         8.0              // length of each arm
-                #define V_HALF_ANGLE  0.6              // radians, half the opening of the V
-                #define V_WIDTH       0.5              // half-width of the ridge
-                #define V_CENTER      vec2(-1.5, 0.0)  // vertex position on the xz plane
-                #define V_CENTER2     vec2(2.2, 0.0)
-
                 // foam on the highest part of the V
-                #define FOAM_COL      vec3(1.0, 1.0, 1.0)
-                #define FOAM_AT       0.55             // fraction of V_PEAK above which foam appears (lower = more foam)
-                #define V_RAGGED      0.25             // how much the noise perturbs the ridge profile (height and edge)
 
                 // sum of exp(sin) waves; each wave drags the sample position for the next one
                 float getwaves(vec2 pos, int iterations) {
@@ -138,13 +128,11 @@ function rollCredits() {
                     return sum / total;
                 }
 
-                #define FOAM_FREQ     2.5
-
                 // ragged-edge modulation, roughly -1..1, in arm coordinates: q.x along the arm, q.y across it.
                 // the pattern slides along the arm over time
                 float foamNoise(vec2 q) {
                     q.x -= uTime * BOAT_SPEED;                        // shift along the arm over time
-                    q *= FOAM_FREQ;                                   // finer detail
+                    q *= 2.5;                                         // finer detail
                     q += 0.35 * vec2(sin(q.y * 2.3), cos(q.x * 1.9)); // warp so it isn't gridlike
                     return 0.50 * sin(q.x * 3.1 + q.y * 1.3)
                         + 0.30 * sin(q.y * 5.7 - q.x * 2.2)
@@ -152,32 +140,32 @@ function rollCredits() {
                 }
 
                 // one arm of the V: linear taper along the arm, triangular profile across it, with ragged noise
-                float vWaveArm(vec2 p, vec2 dir) {
+                float vWaveArm(vec2 p, vec2 dir, float len, float width, float ragged) {
                     float along = dot(p, dir);
-                    float t = clamp(along / V_LEN, 0.0, 1.0);        // 0 at vertex, 1 at arm end
-                    float d = length(p - dir * V_LEN * t);           // distance to the arm's centerline
+                    float t = clamp(along / len, 0.0, 1.0);        // 0 at vertex, 1 at arm end
+                    float d = length(p - dir * len * t);           // distance to the arm's centerline
                     vec2 q = vec2(along, dot(p, vec2(-dir.y, dir.x)));
-                    float profile = max(0.0, 1.0 - d / V_WIDTH + V_RAGGED * foamNoise(q));
+                    float side = smoothstep(-0.02, 0.02, q.y);     // 0 = right, 1 = left
+                    float w = width * mix(2.0, 1.0, side);         // right = 2 * width, left = width
+                    float profile = max(0.0, 1.0 - d / w + ragged * foamNoise(q));
                     return (1.0 - t) * profile;
                 }
 
-                float vWave(vec2 p) {
-                    p -= V_CENTER;
+                float vWaveFront(vec2 p) {
+                    p -= vec2(-1.7, 0.0);
                     p.y = abs(p.y);
-                    return V_PEAK * vWaveArm(p, vec2(cos(V_HALF_ANGLE), sin(V_HALF_ANGLE)));
+                    return vWaveArm(p, vec2(cos(0.6), sin(0.6)), 10.0, 0.5, 0.25);
                 }
 
-                #define V_DIST        0.6
-
-                float vWave2(vec2 p) {
-                    p -= V_CENTER2;
-                    p.y = abs(p.y) - 0.5 * V_DIST;                   // fold, then move to the right arm's centerline
-                    return V_PEAK * vWaveArm(p, vec2(1.0, 0.0));
+                float vWaveBack(vec2 p) {
+                    p -= vec2(1.0, 0.0);
+                    p.y = abs(p.y) - 0.25;
+                    return vWaveArm(p, normalize(vec2(2.0, 0.1)), 50.0, 0.4, 0.6);
                 }
 
-                // water height without the -1 offset: procedural waves + the V
+                // water height
                 float surfaceH(vec2 p, int iterations) {
-                    return max(getwaves(p, iterations), vWave(p) + vWave2(p));
+                    return max(getwaves(p, iterations), 0.8 * vWaveFront(p) + 0.4 * vWaveBack(p));
                 }
 
                 // distance from the camera to the water surface, marched along the ray
@@ -214,8 +202,6 @@ function rollCredits() {
                     vec3 hit = origin + ray * dist;
 
                     if (dist < length(offset)) {
-                        //vec3 hit = origin + ray * dist;
-
                         // normal from height differences (including the V), flattened with distance
                         float H = surfaceH(hit.xz, 16);
                         vec3 N = normalize(vec3(surfaceH(hit.xz - vec2(0.01, 0.0), 16) - H, 0.01,
@@ -227,9 +213,9 @@ function rollCredits() {
                         vec3 col = mix(WATER_MID, WATER_DEEP, 1.0 - sstep(ndl, SHADE_AT));
                         col = mix(col, WATER_LIGHT, sstep(ndl, LIT_AT));
 
-                        // white foam around the crest of the V (hard toon edge, slightly broken up by the waves)
-                        float crest = (vWave(hit.xz) + vWave2(hit.xz)) / V_PEAK;
-                        col = mix(col, FOAM_COL, sstep(crest, FOAM_AT));
+                        // white foam around the crest of the waves
+                        col = mix(col, FOAM_COL, sstep(vWaveFront(hit.xz), 0.55));
+                        col = mix(col, FOAM_COL, sstep(vWaveBack(hit.xz), 0.33));
 
                         // sky-tinted band at grazing view angles
                         col = mix(col, SKY_MID, 0.35 * (1.0 - sstep(max(0.0, dot(N, -ray)), 0.28)));
@@ -290,7 +276,7 @@ function rollCredits() {
         time.value = ( t - now ) * 0.001;
 
 
-        const b = 2 * Math.PI * (t % 5000) / 5000, r = 3.5;
+        const b = 2 * Math.PI * (t % 15000) / 15000, r = 3.5;
         creditsCamera.position.set( Math.sin(b) * r, 2, Math.cos(b) * r );
         creditsCamera.lookAt( 0, 0, 0 );
 
