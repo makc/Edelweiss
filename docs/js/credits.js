@@ -74,7 +74,7 @@ function rollCredits() {
             p.uniforms.uInvModelView = waterInvModelView;
 
             p.uniforms.uSky = {
-                value: scene.background
+                value: mapManager.reflectionCube
             };
 
             p.fragmentShader = `
@@ -104,8 +104,6 @@ function rollCredits() {
                 // toon thresholds (dot(normal, sun) is ~0.45 on flat water)
                 #define SHADE_AT    0.30        // below: shadow tone
                 #define LIT_AT      0.62        // above: lit tone
-
-                // foam on the highest part of the V
 
                 // sum of exp(sin) waves; each wave drags the sample position for the next one
                 float getwaves(vec2 pos, int iterations) {
