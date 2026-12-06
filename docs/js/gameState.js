@@ -703,7 +703,9 @@ function GameState() {
             domBlackScreen.classList.remove( 'show-black-screen' );
             domBlackScreen.classList.add( 'hide-black-screen' );
 
-            soundMixer.animEnd(); // TODO what here
+            soundMixer.animEnd();
+            soundMixer.setMusic( 'track-7' );
+            document.getElementById( 'music' ).volume = 1;
 
             rollCredits();
 

@@ -17,29 +17,32 @@ function SoundMixer() {
 	const MUSIC_URL = "assets/sounds/music/" ;
 
 	const TRACKS_URLS = {
-		AK_Pulses: MUSIC_URL + "AK+-+Pulses.ogg",
 		AndrewOdd_Elysium: MUSIC_URL + "Andrew+Odd+-+Elysium.ogg",
 		KylePreston_BrknPhoto: MUSIC_URL + "Kyle+Preston+-+Broken+Photosynthesis.ogg",
+		Pixabay_Epic: MUSIC_URL + "Pixabay+-+Epic.ogg",
+		Suno_FelixCave: MUSIC_URL + "Suno+-+Felix+Cave.ogg",
 		SimonBainton_Hurtstone: MUSIC_URL + "Simon+Bainton+-+Hurtstone.ogg",
-		SimonBainton_Porlock: MUSIC_URL + "Simon+Bainton+-+Porlock.ogg",
 		SimonBainton_Tankah: MUSIC_URL + "Simon+Bainton+-+Tankah.ogg",
-		StromNoir_Hollow: MUSIC_URL + "Strom+Noir+-+Hollow.ogg",
 		StromNoir_WinterDay: MUSIC_URL + "Strom+Noir+-+Such+a+Beautiful+Winter+Day.ogg",
-		StromNoir_Spring: MUSIC_URL + "Strom+Noir+-+The+beginning+of+spring.ogg",
 		TobiasHellkvist_HearYou: MUSIC_URL + "Tobias+Hellkvist+-+Where+No+One+Can+Hear+You.ogg"
 	};
 
 	const TRACKS_ORDER = [
+		// mountain tracks (0-4)
 		TRACKS_URLS.StromNoir_WinterDay,
 		TRACKS_URLS.SimonBainton_Tankah,
 		TRACKS_URLS.TobiasHellkvist_HearYou,
 		TRACKS_URLS.AndrewOdd_Elysium,
 		TRACKS_URLS.KylePreston_BrknPhoto,
-		TRACKS_URLS.SimonBainton_Hurtstone
+		// cave tracks (5, 6)
+		TRACKS_URLS.SimonBainton_Hurtstone,
+		TRACKS_URLS.Suno_FelixCave,
+		// credits track (7)
+		TRACKS_URLS.Pixabay_Epic
 	];
 
 	// hold the times of each music to set it when change back to it.
-	var MUSIC_TIMES = [ 0, 0, 0, 0, 0, 0 ];
+	var MUSIC_TIMES = TRACKS_ORDER.map(() => 0);
 
 	const SFX_PARAMS = {
 		alcoholic: {
@@ -238,7 +241,7 @@ function SoundMixer() {
 
 			sfxCanPlay = false ;
 
-			setMusic( 'track-5' );
+			setMusic( graphName == 'dev-home' ? 'track-6' : 'track-5' );
 
 			for ( let sound of sfxs ) {
 
