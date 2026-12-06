@@ -47,13 +47,13 @@ function rollCredits() {
 
     // set the water up
     const water = new THREE.Mesh(
-        new THREE.PlaneBufferGeometry( 100, 100 ).rotateX( -Math.PI / 2 ),
+        new THREE.PlaneBufferGeometry( 200, 200 ).rotateX( -Math.PI / 2 ),
         new THREE.MeshBasicMaterial({ color: '#37B' })
     );
     creditsScene.add( water );
 
     const canFWidth = renderer.getContext().getSupportedExtensions().includes( 'OES_standard_derivatives' );
-    const now = Date.now(), time = { value: now }, waterInvModelView = { value: new THREE.Matrix4() };
+    const now = Date.now(), time = { value: 0 }, waterInvModelView = { value: new THREE.Matrix4() };
 
     function addWaves( m ) {
 
@@ -262,21 +262,33 @@ function rollCredits() {
 
     };
 
+    const leg = new THREE.Vector3(), foot = new THREE.Vector3();
+
     const creditsLoop = function() {
 
         const t = Date.now();
-        const a = 2 * Math.PI * ( t % 2026 ) / 2026;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
 
+        // boat animation
+        const a = 2 * Math.PI * ( t % 2026 ) / 2026;
         boat.rotation.y = 0.05 * ( Math.sin( a ) + 1 );
         boat.position.y = 0.1 * Math.sin( a ) - 0.3;
 
+        // camera animation
+        const H = 1 - Math.exp( -0.00025 * ( t - now ) );
+        const T = 20000, b = 2 * Math.PI * ( ( t - now ) % T ) / T;
+        const L = 3 * Math.max( 1e-3, ( w / h - 1 ) * H );
+        leg.set( -L, 0, 0 );
+        leg.applyAxisAngle( THREE.Object3D.DefaultUp, b );
+        foot.copy( leg );
+        foot.applyAxisAngle( THREE.Object3D.DefaultUp, -Math.PI / 2 );
+        foot.normalize();
+        creditsCamera.position.copy( leg ).addScaledVector( foot, 3.5 );
 
-        time.value = ( t - now ) * 0.001;
-
-
-        const b = 2 * Math.PI * (t % 15000) / 15000, r = 3.5;
-        creditsCamera.position.set( Math.sin(b) * r, 2, Math.cos(b) * r );
-        creditsCamera.lookAt( 0, 0, 0 );
+        creditsCamera.position.y = 0.5;
+        creditsCamera.lookAt( leg );
+        creditsCamera.position.y += 2 * H;
 
 
         updateUniforms( t );
@@ -291,7 +303,7 @@ function rollCredits() {
 
         creditsCamera.aspect = window.innerWidth / window.innerHeight;
         creditsCamera.fov =
-            utils.calculateCameraFov( window.innerWidth, window.innerHeight, 135, 50, 140 );
+            utils.calculateCameraFov( window.innerWidth, window.innerHeight, 111, 74, 100 );
         creditsCamera.updateProjectionMatrix();
         renderer.setSize( window.innerWidth, window.innerHeight );
 
