@@ -353,10 +353,6 @@ function Interaction() {
 
 				break;
 
-			case 'npc-dev-end' :
-				startDialogue( 'dev-end' );
-				break;
-
 
 			case 'npc-river' :
 				startDialogue( 'npc-river' );
