@@ -236,8 +236,8 @@ function rollCredits() {
                         gl_FragColor.rgb,
                         textureCube(uSky, vec3(-skyDir.x, skyDir.yz)).rgb,
                         smoothstep(20.0, 40.0, min(
-                            // distance to the camera plane
-                            -vMvPos.z,
+                            // distance to the camera
+                            length(vMvPos),
                             // distance to the hit
                             length(hit - uInvModelView[3].xyz)
                         ))
