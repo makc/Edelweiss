@@ -309,4 +309,7 @@ function rollCredits() {
 
     } );
 
+    const credits = document.getElementById( 'final-credits' );
+    credits.style.display = 'block';
+    credits.classList.add( 'go' );
 };

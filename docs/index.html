@@ -6,7 +6,6 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover">
 
-
     <style>
 
         @font-face {
@@ -222,7 +221,42 @@
                                 width: 0;
                             }
 
+        #final-credits {
+            box-sizing: border-box;
+            color: white;
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 360px;
+            max-width: 100%;
+            text-align: center;
+            font-family: "M PLUS Rounded 1c", sans-serif;
+            font-weight: 400;
+            font-style: normal;
+            font-size: 1.5em;
+            text-shadow: 0px 1px 3px black;
+            padding: 0 5vw 40vh 5vw;
+        }
 
+        #final-credits span.right {
+            float: right;
+            font-family: "M PLUS Rounded 1c", sans-serif;
+        }
+
+        #final-credits a {
+            color: white;
+            font-family: "M PLUS Rounded 1c", sans-serif;
+        }
+
+        #final-credits.go {
+            animation: roll-credits 60s linear forwards;
+        }
+
+        @keyframes roll-credits {
+            from { transform: translateY(0); }
+            to   { transform: translateY(-100%); }
+        }
 
 
 
@@ -754,6 +788,8 @@
     
     </style>
 
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c&display=swap" rel="stylesheet">
+
 
     <script src="libs/three.js"></script>
     <script src="libs/TransformControls.js"></script>
@@ -955,9 +991,60 @@
 
 
 
+    <div id="final-credits">
+        <b style="font-size: 2.0em">Edelweiss</b><br />
+        <b style="font-size: 0.8em">a daring journey to the top</b><br />
 
-    
-    
+        <br /><br /><br />
+
+        <b>Code</b> 🧩<br /><br />
+
+        Felix Mariotto<br />
+        Makc<br />
+
+        <br /><br />
+
+        <b>Models</b> 🧊<br /><br />
+
+        2DHD<br />
+        CreativeTrio<br />
+        DaedalJS<br />
+        Felix Mariotto<br />
+        Makc<br />
+        Polyfork<br />
+
+        <br /><br />
+
+        <b>Music</b> 🎸<br /><br />
+
+        Andrew Odd<br />
+        Brandon Fiechter<br />
+        Kyle Preston<br />
+        Simon Bainton<br />
+        Strom Noir<br />
+        Tobias Hellkvist<br />
+        Pixabay &amp; Suno<br />
+
+        <br /><br />
+
+        <b>Fonts</b> 🔤<br /><br />
+
+        Coji Morishita<br />
+        Guy Buhry<br />
+
+        <br /><br /><br />
+
+        &ldquo;Amazing game!&rdquo;<br/><span class="right">&mdash; <a href="https://itch.io/post/1190169">eclipse130300</a> 🥇</span><br /><br />
+        &ldquo;Very nice! 👏👏👏&rdquo;<br/><span class="right">&mdash; <a target="_blank" href="https://discourse.threejs.org/t/open-source-3d-platformer-edelweiss/12847/38">mrdoob</a> 🥇</span><br /><br />
+        &ldquo;I&rsquo;ve been told it&rsquo;s a good game.&rdquo;<br/><span class="right">&mdash; <a target="_blank" href="https://x.com/felix_mariotto/status/1296110224382799872">Felix Mariotto</a> 🥇</span><br /><br />
+
+        <br /><br /><br />
+        <br /><br /><br />
+        <br /><br /><br />
+        <br /><br /><br />
+
+        <b style="cursor: pointer; font-size: 3em; text-decoration: none;" onclick="location.reload()">Again?</b>
+    </div>
 
 
 

@@ -119,6 +119,10 @@ function Interaction() {
 			
 			/// ITEMS
 
+			case 'bonus-hidden-key' :
+				getBonus( 'boat-key' );
+				break;
+
 			case 'bonus-dash' :
 				getBonus( 'bonus-dash' );
 				break;
@@ -319,41 +323,12 @@ function Interaction() {
 				startDialogue( 'npc-respawn-9' );
 				break;
 
-			///// MISC
-
+			// Felix
 			case 'npc-dev' :
-
-				if ( !hasTalkedToDev ) {
-
-					hasTalkedToDev = true ;
-
-					if ( stamina.params.stamina == 9 ) {
-
-						startDialogue( 'dev-greeting-finish' );
-
-					} else {
-
-						startDialogue( 'dev-greeting' );
-
-					};
-
-				} else {
-
-					if ( stamina.params.stamina == 9 ) {
-
-						startDialogue( 'dev-main-finish' );
-
-					} else {
-
-						startDialogue( 'dev-main' );
-
-					};
-
-				};
-
+				startDialogue( 'npc-dev' );
 				break;
 
-
+			// Baelin descent
 			case 'npc-river' :
 				startDialogue( 'npc-river' );
 				break;
@@ -651,6 +626,18 @@ function Interaction() {
 
 			message : 'You&rsquo;ve absorbed enough crystals to defy gravity!'
 
+		},
+
+		'boat-key' : {
+
+			isFound: 1, // == true, but is not ;)
+
+			onGet : function() {
+
+				gameState.endGame();
+
+			}
+
 		}
 
 	};
@@ -671,7 +658,13 @@ function Interaction() {
 		if ( !bonuses[ bonusName ].isFound ) {
 
 			bonuses[ bonusName ].onGet();
-			showMessage( bonuses[ bonusName ].message );
+
+			if ( bonuses[ bonusName ].message ) {
+
+				showMessage( bonuses[ bonusName ].message );
+
+			}
+
 			bonuses[ bonusName ].isFound = true ;
 
 		};
@@ -1121,7 +1114,7 @@ function Interaction() {
 		},
 
 		dev : {
-			name: 'dev Felix Mariotto',
+			name: 'Felix',
 			domID: 'img-dev'
 		}
 
@@ -1468,72 +1461,52 @@ function Interaction() {
 
 		///// MISC
 
-		'dev-greeting' : {
+		'npc-dev' : {
 			char: dialogueChars.dev,
 			story: [
-				{ m: 'Ho ! A player !' },
-				{ m: 'Congratulations, you reached the top of the mountain !' },
-				{ m: `Let me check your stamina... It seems that you still have some edelweiss yet to find.` },
-				{ question: 'Do you want to save your progression ?', answers: [
-					{ m: 'Yes', next: 'yes' },
-					{ m: 'No', next: 'no' }
-				] },
-				{ label: 'yes', m: 'Your progression is saved, see you soon !', onCall: ()=> {
+				{
+					get m() {
+						return hasTalkedToDev
+							? 'Hello again.'
+							: 'Ho! A player!'
+					}
+				}, {
+					get m() {
+						return hasTalkedToDev
+							? 'Thank you for you commitment in the game, that&rsquo;s encouraging for me.'
+							: 'Congratulations, you reached the top of the mountain !'
+					}
+				}, {
+					get question() {
+						return stamina.params.stamina < 9
+							? 'There are still more flowers to find, would you like to keep looking?'
+							: 'Oh, you want to ride my boat?'
+					},
+					get answers() {
+						return stamina.params.stamina < 9
+							? [
+								{ m: 'Yes', next: 'continue' },
+								{ m: 'Save first', next: 'save' },
+								{ m: 'I&rsquo;m done', next: 'boat' }
+							]
+							: [
+								{ m: 'Yes, please', next: 'boat' },
+								{ m: 'No, just save', next: 'save' },
+								{ m: 'No', next: 'continue' }
+							]
+					}
+				},
+				{ label: 'continue', m: 'Okay, see you soon!', end: true },
+				{ label: 'save', m: 'Your progression is saved, see you soon!', onCall: ()=> {
 					gameState.setSavedPosition( 10 );
 				}, end: true },
-				{ label: 'no', m: 'Ho ? OK...', end: true  }
-			]
-		},
-
-		'dev-greeting-finish' : {
-			char: dialogueChars.dev,
-			story: [
-				{ m: 'Ho ! A player !' },
-				{ m: 'Congratulations, you reached the top of the mountain !' },
-				{ m: `Let me check your stamina... Waw ! You found all the edelweiss !` },
-				{ m: "As it looks like you appreciate my games, be sure to stay tuned for the next release on <a target='_blank' href='https://twitter.com/felix_mariotto'>https://twitter.com/felix_mariotto</a>" },
-				{ question: `Do you want to save your progression ?`, answers: [
-					{ m: 'Yes', next: 'yes' },
-					{ m: 'No', next: 'no' }
-				] },
-				{ label: 'yes', m: 'Your progression is saved, see you soon !', onCall: ()=> {
-					gameState.setSavedPosition( 10 );
-				}, end: true },
-				{ label: 'no', m: 'Ho ? OK...', end: true  }
-			]
-		},
-
-		'dev-main' : {
-			char: dialogueChars.dev,
-			story: [
-				{ m: "Thank you for you commitment in the game, that's encouraging for me." },
-				{ m: `Let me check your stamina... It seems that you still have some edelweiss yet to find.` },
-				{ question: 'Do you want to save your progression ?', answers: [
-					{ m: 'Yes', next: 'yes' },
-					{ m: 'No', next: 'no' }
-				] },
-				{ label: 'yes', m: 'Your progression is saved, see you soon !', onCall: ()=> {
-					gameState.setSavedPosition( 10 );
-				}, end: true },
-				{ label: 'no', m: 'Ho ? OK...', end: true  }
-			]
-		},
-
-		'dev-main-finish' : {
-			char: dialogueChars.dev,
-			story: [
-				{ m: "Thank you for you commitment in the game, that's encouraging for me." },
-				{ m: `Let me check your stamina... Well, you found all the edelweiss !` },
-				{ m: "As it looks like you appreciate my games, be sure to stay tuned for the next release on <a target='_blank' href='https://twitter.com/felix_mariotto'>https://twitter.com/felix_mariotto</a>" },
-				{ question: 'Do you want to save your progression ?', answers: [
-					{ m: 'Yes', next: 'yes' },
-					{ m: 'No', next: 'no' }
-				] },
-				{ label: 'yes', m: 'Your progression is saved, see you soon !', onCall: ()=> {
-					gameState.setSavedPosition( 10 );
-				}, end: true },
-				{ label: 'no', m: 'Ho ? OK...', end: true  }
-			]
+				{ label: 'boat', m: 'Okay, you may take the key. Thanks for playing!', onCall: ()=> {
+					enableHiddenBonus( 'boat-key' );
+				}, end: true  }
+			],
+			onEnd: ()=> {
+				hasTalkedToDev = true;
+			}
 		},
 
 		'npc-river' : {
