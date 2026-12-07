@@ -1473,7 +1473,7 @@ function Interaction() {
 				}, {
 					get m() {
 						return hasTalkedToDev
-							? 'Thank you for you commitment in the game, that&rsquo;s encouraging for me.'
+							? 'Thank you for your commitment in the game, that&rsquo;s encouraging for me.'
 							: 'Congratulations, you reached the top of the mountain !'
 					}
 				}, {
