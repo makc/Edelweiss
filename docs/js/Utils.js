@@ -331,12 +331,247 @@ function Utils() {
 
     };
 
+    function makeWaterfalls() {
+        const material = new THREE.ShadowMaterial();
+
+        const canFWidth = renderer.getContext().getSupportedExtensions().includes( 'OES_standard_derivatives' );
+        if ( canFWidth ) {
+            material.extensions = {
+                derivatives: true
+            };
+        };
+
+        material.onBeforeCompile = function( p ) {
+
+            const now = Date.now();
+            p.uniforms.uTime = {
+                get value() {
+                    return ( Date.now() - now ) / 1000;
+                }
+            };
+
+            p.vertexShader = `
+                attribute float aspect;
+                varying float vAspect;
+                varying vec3 vNormal;
+                varying vec2 vUv;
+                varying float vZ;
+                ${ p.vertexShader.replace(/}\s*$/, '') }
+                vAspect = aspect;
+                vNormal = normalize( normalMatrix * normal );
+                vUv = uv;
+                vZ = position.z;
+            }`;
+
+            p.fragmentShader = `
+                varying float vAspect;
+                varying vec3 vNormal;
+                varying vec2 vUv;
+                varying float vZ;
+                uniform float uTime;
+
+                float hash(vec2 p) {
+                    p = fract(p * vec2(123.34, 456.21));
+                    p += dot(p, p + 45.32);
+                    return fract(p.x * p.y);
+                }
+                float noise(vec2 p) {
+                    vec2 i = floor(p), f = fract(p);
+                    f = f * f * (3.0 - 2.0 * f);
+                    return mix(mix(hash(i),                   hash(i + vec2(1.0, 0.0)), f.x),
+                            mix(hash(i + vec2(0.0, 1.0)),  hash(i + vec2(1.0, 1.0)), f.x), f.y);
+                }
+                float fbm(vec2 p) {
+                    float v = 0.0, a = 0.5;
+                    for (int i = 0; i < 3; i++) { v += a * noise(p); p *= 2.0; a *= 0.5; }
+                    return v / 0.875;   // normalise to ~0..1
+                }
+
+                // Phase shift (radians) as a function of uv.x: sum of two sines.
+                // Depends on x only, so it is constant for a wave-riding point.
+                float xShift(float x) {
+                    return 3.0 * sin(x * 6.2832 * 1.3 + 0.7)    // slow, large
+                         + 1.2 * sin(x * 6.2832 * 3.7 + 2.1);   // faster, smaller
+                }
+
+                // horizontal surface shader
+                float horizontal() {
+                    const float FREQ  = 15.0;   // waves across the plane (higher = shorter period)
+                    const float SPEED = 1.5;    // waves per second
+                    const float WARP  = -15.0;  // bend: radians of static phase displacement at uv.y = 1
+                    const float BREAK = 0.4;    // breakup: line width (fraction of a period) removed where noise is high; full strength everywhere
+                    const float AMP   = 0.8;    // wave height vs. ramp; keep < 1 so y=0 is white, y=1 is black
+                    const float DECAY = 6.0;    // how fast lines thin down in the first part (higher = faster)
+                    const float FAR_W = 0.15;   // line width (fraction of a period) that far lines settle at
+                    const float TAPER_START = 0.75;  // uv.y where far lines start tapering to nothing
+                    const float WHITE_BASE = 0.05;   // mean height (uv.y) of the always-white strip at the start
+                    const float WHITE_VAR  = 0.008;  // how much xShift (radians) moves its upper edge, in uv.y per radian
+                    const float WHITE_SOFT = 0.1;   // half-width (uv.y) of the strip's soft upper edge
+
+                    // Static bend (NO time term): the wave travels through a fixed distorted
+                    // landscape, so lines are straight at y=0 and increasingly bent further on.
+                    // (Keep WARP * max-slope of bend below 2*pi*FREQ so phase stays monotonic in y.)
+                    float bend  = fbm(vec2(vUv.x * 1.6, vUv.y * 0.8)) - 0.5;
+                    float phase = (vUv.y * FREQ - uTime * SPEED) * 6.2832 + bend * WARP * vUv.y * vUv.y + xShift(vUv.x);
+                    float wave  = sin(phase) * 0.5 + 0.5;
+
+                    // Per-crest random pattern, a function of (x, phase) only. A point riding
+                    // the wave has constant phase, so n is constant for it.
+                    float n = fbm(vec2(vUv.x * 3.0, phase / 6.2832 * 1.7));
+                    n = smoothstep(0.3, 0.7, n);              // fbm clusters near 0.5; stretch to 0..1 so some spots stay intact
+
+                    // Brightness = ramp + wave - breakup.
+                    // Along any wave-riding point: wave and n are constant, while the ramp and
+                    // d only move in the darkening direction => brightness never increases.
+                    // Design the white line width directly, as a fraction of one period:
+                    // 1 at y=0, drops fast, settles near FAR_W, then tapers to 0 at y=1.
+                    // Every factor is non-increasing in y, so lines only ever thin.
+                    float w0  = (FAR_W + (1.0 - FAR_W) * exp(-DECAY * vUv.y)) * (1.0 - smoothstep(TAPER_START, 1.0, vUv.y));
+                    float wid = max(w0 - BREAK * n, 0.0);   // breakup eats width where n is high (constant strength in y)
+
+                    // Threshold level that gives exactly that width for a sine (small margins
+                    // keep y=0 solid white and wid=0 solid black).
+                    float ramp = 0.5 - 0.5 * AMP * cos(3.14159265 * wid) - 0.02 + 0.05 * wid;
+                    float v = ramp + (wave - 0.5) * AMP;
+
+                    float fader = 1.0 - exp(-30.0*vUv.x*(1.0 - vUv.x)*(1.0 - vUv.y));
+                    v *= fader * min(1.0, 4.0*vUv.y - 2.0 * abs(vUv.x - 0.5) + 1.0);
+
+                    // Always-white strip along uv.y = 0: lift v well above the threshold inside it.
+                    // Its upper edge is wavy via (1 - xShift). The lift depends on (x, y) only and
+                    // never grows with y, so a wave-riding point can only lose it => no foam.
+                    float whiteEdge = max(WHITE_BASE + WHITE_VAR * (1.0 - xShift(vUv.x)), 0.0) * fader;
+                    float band = 1.0 - smoothstep(whiteEdge - WHITE_SOFT, whiteEdge + WHITE_SOFT, vUv.y);
+                    v += 1.0 * band;
+
+                    // 4) Hard threshold (with 1px antialiasing)
+                    float w = ${ canFWidth ? 'max(fwidth(v), 1e-5)' : '1e-5' };
+                    return smoothstep(0.5 - w, 0.5 + w, v);
+                }
+
+                float hash11(float n) {
+                    return fract(sin(n * 12.9898 + vZ * 78.233) * 43758.5453);
+                }
+
+                // One column: signed "distance" (positive inside the white shape).
+                // half-width = MIN_HW + beads + swell, and every extra term is >= 0, so the
+                // column can never get thinner than MIN_HW anywhere between the top and bottom.
+                float colField(float x, float y, float cx, float yTop, float amp, float freq, float ph, float speed) {
+                    const float SPEED = 1.0;    // bead phase speed; pulses fall at SPEED / freq at the top (uv per second)
+                    const float BOTTOM_SPEEDUP = 7.0;  // how many times faster pulses fall at the bottom than at the top
+                    const float BEAD_HW = 0.02;  // extra half-width at the crest of a bead
+                    const float MIN_HW  = 0.01;  // guaranteed minimum half-width (uv.x) of every column, top to bottom
+                    const float SWELL   = 0.04;  // extra half-width the columns gain toward the bottom
+                    const float TIP_EXP = 3.0;     // exponential taper rate: ~0 = straight cone; larger = column widens faster right below the tip, then flattens
+                    const float TOP_SOFT = 1.0;    // how quickly the shape field falls off above a column's tip (smaller = noise specks trail further above the tip)
+
+                    float u = 1.0 - y;                                       // distance down from the top
+                    // warped distance: pulses speed up and beads stretch toward the bottom
+                    float g = u - (1.0 - 1.0 / BOTTOM_SPEEDUP) * 0.5 * u * u;
+                    float phase = (g * freq - uTime * speed + ph) * 6.2832;  // pulses travel downward
+                    float bead  = pow(0.5 + 0.5 * sin(phase), 1.5);          // 0..1, narrower peaks
+                    float hw = MIN_HW + BEAD_HW * amp * (0.5 + 0.5 * u) * bead + SWELL * u * u;
+                    // pointed top: exponential taper over the column's whole height (yTop down to y = 0),
+                    // normalised so it is exactly 0 at the tip and 1 at the bottom edge;
+                    // above yTop the column is pushed far outside the shape so no stray line remains
+                    float tt  = clamp((yTop - y) / max(yTop, 0.001), 0.0, 1.0);
+                    float tip = (1.0 - exp(-TIP_EXP * tt)) / (1.0 - exp(-TIP_EXP));
+                    // above yTop the field falls off gradually (TOP_SOFT) instead of being killed at once:
+                    // the noise overlay can then add specks around the thin upper part and they fade out
+                    // smoothly above the tip, rather than being sliced off along a flat line at yTop
+                    return hw * tip - abs(x - cx) - TOP_SOFT * max(0.0, y - yTop);
+                }
+
+                // smooth max (rounded joints between shapes)
+                float smax(float a, float b, float k) {
+                    float h = max(k - abs(a - b), 0.0) / k;
+                    return max(a, b) + h * h * k * 0.25;
+                }
+
+                // vertical surface shader
+                float vertical() {
+                    const float SPEED = 1.0;    // bead phase speed; pulses fall at SPEED / freq at the top (uv per second)
+                    const float BOTTOM_SPEEDUP = 7.0;  // how many times faster pulses fall at the bottom than at the top
+                    const float TOP_MIN = 0.25;   // lowest column top (uv.y)
+                    const float TOP_MAX = 0.92;   // highest column top (uv.y); the tip is a point, so it can sit close to the edge
+                    const float JOIN     = 0.03;   // size of the smooth fillets where shapes meet
+                    const float BASE_SPEED = 1.0;  // how fast the white base's shape evolves (0 = static)
+                    const float NOISE_AMT = 0.03;  // strength of the noise overlay (0 = off); roughens edges, adds specks and holes
+                    const float NOISE_X   = 45.0;  // noise cells across the width
+                    const float NOISE_Y   = 60.0;  // noise cells along the flow (higher = finer detail vertically; below NOISE_X = streaks stretched along the flow)
+                    const float NOISE_REF_FREQ = 7.0;  // typical bead density; noise drifts at the speed of beads with this density
+
+                    float x = vUv.x, y = vUv.y, aspect = vAspect, speed = 1.0 / max(aspect, 0.05);
+
+                    // columns: jittered positions, with everything else drawn from vZ
+                    float d = -1.0;
+                    for (int i = 0; i < 5; i++) {
+                        float fi = float(i);
+                        float cx   = (fi + 0.5 + (hash11(fi * 4.1 + 1.0) - 0.5) * 0.7) / 5.0;
+                        float amp  = mix(0.6, 1.3, hash11(fi * 4.1 + 2.0));    // how strong this column's beads are
+                        float freq = mix(5.0, 9.0, hash11(fi * 4.1 + 3.0));    // bead density
+                        float ph   = hash11(fi * 4.1 + 4.0);
+                        // column tops: golden-ratio spread, rotated by vZ, so heights are well varied
+                        float yTop = mix(TOP_MIN, TOP_MAX, fract(fi * 0.6180339 + hash11(99.0)));
+                        d = smax(d, colField(x, y, cx, yTop, amp, freq, ph, speed), JOIN);
+                    }
+
+                    // wavy white base along the bottom edge: three sines drifting in different
+                    // directions and speeds, so the outline keeps changing shape (not just sliding)
+                    float bt = uTime * BASE_SPEED;
+                    float baseH = 0.05
+                                + 0.02 * sin(x * aspect * 6.2832 * 2.7 + 0.8 + vZ * 1.7 - bt * 0.7)
+                                + 0.01 * sin(x * aspect * 6.2832 * 6.1 + 2.0 + vZ * 2.9 + bt * 1.1)
+                                + 0.01 * sin(x * aspect * 6.2832 * 4.3 + 4.1 + vZ * 0.9 - bt * 0.45);
+                    baseH *= 10.0 * x * (1.0 - x);   // 0 at the side edges, 2.5x at the center
+                    d = smax(d, baseH - y, JOIN);
+
+                    // Noise overlay that follows the waves down: sampled in the same warped distance g
+                    // the beads use, and scrolled at the bead speed, so it speeds up toward the bottom
+                    // together with them. Added to the shape field, so it roughens edges and carves
+                    // specks/holes where the shape is thin or near its border.
+                    float un = 1.0 - y;
+                    float gn = un - (1.0 - 1.0 / BOTTOM_SPEEDUP) * 0.5 * un * un;
+                    float nz = fbm(vec2(x * NOISE_X * aspect, (gn - uTime * speed / NOISE_REF_FREQ) * NOISE_Y));
+                    d += NOISE_AMT * (nz - 0.5) * 2.0;
+
+                    // hard threshold with ~1px antialiasing
+                    float w = ${ canFWidth ? 'max(fwidth(d), 1e-5)' : '1e-5' };
+                    return smoothstep(-w, w, d);
+                }
+
+                ${ p.fragmentShader.replace(/gl_FragColor.*$/s, '') }
+
+                vec3 foam = mix(
+                    vec3( 0.537, 0.945, 1.0 ) * 0.3,
+                    vec3( 1.0 ),
+                    getShadowMask()
+                );
+
+                if ( vNormal.y > vNormal.z ) {
+                    gl_FragColor = vec4(
+                        foam, horizontal()
+                    );
+                } else {
+                    gl_FragColor = vec4(
+                        foam, vertical()
+                    );
+                }
+
+                #include <fog_fragment>
+            }`;
+        };
+
+        return material;
+    };
+
 
 
 
     return {
         makeFire,
         makeParticles,
+        makeWaterfalls,
         calculateCameraFov,
         randomDisplayName,
         randomString,

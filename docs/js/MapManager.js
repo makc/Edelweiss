@@ -114,6 +114,53 @@ function MapManager() {
 
 					};
 
+					if ( url.includes( 'waterfalls.glb' ) ) {
+
+						glb.scene.traverse( function( child ) {
+							if ( child.material ) {
+								child.material = utils.makeWaterfalls();
+								child.receiveShadow = true;
+
+								const geometry = child.geometry;
+
+								// add an aspect ratio info
+								const pos   = geometry.attributes.position;
+								const index = geometry.index;
+								const aspect = new Float32Array(pos.count);
+								const triCount = (index ? index.count : pos.count) / 3;
+
+								for (let t = 0; t < triCount; t++) {
+									const a = index ? index.getX(3 * t)     : 3 * t;
+									const b = index ? index.getX(3 * t + 1) : 3 * t + 1;
+									const c = index ? index.getX(3 * t + 2) : 3 * t + 2;
+
+									const dx = Math.max(
+									Math.abs(pos.getX(a) - pos.getX(b)),
+									Math.abs(pos.getX(b) - pos.getX(c)),
+									Math.abs(pos.getX(c) - pos.getX(a)));
+									const dy = Math.max(
+									Math.abs(pos.getY(a) - pos.getY(b)),
+									Math.abs(pos.getY(b) - pos.getY(c)),
+									Math.abs(pos.getY(c) - pos.getY(a)));
+
+									aspect[a] = aspect[b] = aspect[c] = dy / Math.max(dx, 1e-6);
+								}
+
+								geometry.setAttribute('aspect', new THREE.BufferAttribute(aspect, 1));
+							};
+						});
+
+						glb.scene.position.y = 0.01;
+						glb.scene.position.z = 0.02;
+
+						maps[ mapName ].add( /*glb.scene*/new THREE.Group() );
+
+						record[ url ] = true;
+
+						return resolve();
+
+					}
+
 					var meshes = {};
 
 					glb.scene.traverse( function( child ) {
@@ -180,9 +227,9 @@ function MapManager() {
 
 					resolve();
 
-				}, null, function() {
+				}, null, function( e ) {
 
-					console.error( 'Could not load ' + url );
+					console.error( 'Could not load ' + url, e );
 
 					resolve();
 
@@ -201,6 +248,7 @@ function MapManager() {
 		if( mapName == 'mountain' ) {
 
 			queue = queue.then( () => requestChunk( 'assets/map/boat.glb', mapName ) );
+			queue = queue.then( () => requestChunk( 'assets/map/waterfalls.glb', mapName ) );
 
 			for( let i = 0; i <= 3; i++ ) {
 				queue = queue.then( () => requestChunk( 'assets/map/' + i + '.glb', mapName ) );
