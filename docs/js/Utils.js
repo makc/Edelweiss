@@ -358,7 +358,7 @@ function Utils() {
                 varying float vZ;
                 ${ p.vertexShader.replace(/}\s*$/, '') }
                 vAspect = aspect;
-                vNormal = normalize( normalMatrix * normal );
+                vNormal = normal;
                 vUv = uv;
                 vZ = position.z;
             }`;
@@ -457,7 +457,6 @@ function Utils() {
                 // half-width = MIN_HW + beads + swell, and every extra term is >= 0, so the
                 // column can never get thinner than MIN_HW anywhere between the top and bottom.
                 float colField(float x, float y, float cx, float yTop, float amp, float freq, float ph, float speed) {
-                    const float SPEED = 1.0;    // bead phase speed; pulses fall at SPEED / freq at the top (uv per second)
                     const float BOTTOM_SPEEDUP = 7.0;  // how many times faster pulses fall at the bottom than at the top
                     const float BEAD_HW = 0.02;  // extra half-width at the crest of a bead
                     const float MIN_HW  = 0.01;  // guaranteed minimum half-width (uv.x) of every column, top to bottom
@@ -490,18 +489,16 @@ function Utils() {
 
                 // vertical surface shader
                 float vertical() {
-                    const float SPEED = 1.0;    // bead phase speed; pulses fall at SPEED / freq at the top (uv per second)
-                    const float BOTTOM_SPEEDUP = 7.0;  // how many times faster pulses fall at the bottom than at the top
+                    const float BOTTOM_SPEEDUP = 5.0;  // how many times faster pulses fall at the bottom than at the top
                     const float TOP_MIN = 0.25;   // lowest column top (uv.y)
                     const float TOP_MAX = 0.92;   // highest column top (uv.y); the tip is a point, so it can sit close to the edge
                     const float JOIN     = 0.03;   // size of the smooth fillets where shapes meet
-                    const float BASE_SPEED = 1.0;  // how fast the white base's shape evolves (0 = static)
                     const float NOISE_AMT = 0.03;  // strength of the noise overlay (0 = off); roughens edges, adds specks and holes
-                    const float NOISE_X   = 45.0;  // noise cells across the width
-                    const float NOISE_Y   = 60.0;  // noise cells along the flow (higher = finer detail vertically; below NOISE_X = streaks stretched along the flow)
-                    const float NOISE_REF_FREQ = 7.0;  // typical bead density; noise drifts at the speed of beads with this density
+                    const float NOISE_X   = 15.0;  // noise cells across the width
+                    const float NOISE_Y   = 25.0;  // noise cells along the flow (higher = finer detail vertically; below NOISE_X = streaks stretched along the flow)
+                    const float NOISE_REF_FREQ = 3.0;  // typical bead density; noise drifts at the speed of beads with this density
 
-                    float x = vUv.x, y = vUv.y, aspect = vAspect, speed = 1.0 / max(aspect, 0.05);
+                    float x = vUv.x, y = vUv.y;
 
                     // columns: jittered positions, with everything else drawn from vZ
                     float d = -1.0;
@@ -513,17 +510,16 @@ function Utils() {
                         float ph   = hash11(fi * 4.1 + 4.0);
                         // column tops: golden-ratio spread, rotated by vZ, so heights are well varied
                         float yTop = mix(TOP_MIN, TOP_MAX, fract(fi * 0.6180339 + hash11(99.0)));
-                        d = smax(d, colField(x, y, cx, yTop, amp, freq, ph, speed), JOIN);
+                        d = smax(d, colField(x, y, cx, yTop, amp, freq, ph, vAspect), JOIN);
                     }
 
                     // wavy white base along the bottom edge: three sines drifting in different
                     // directions and speeds, so the outline keeps changing shape (not just sliding)
-                    float bt = uTime * BASE_SPEED;
                     float baseH = 0.05
-                                + 0.02 * sin(x * aspect * 6.2832 * 2.7 + 0.8 + vZ * 1.7 - bt * 0.7)
-                                + 0.01 * sin(x * aspect * 6.2832 * 6.1 + 2.0 + vZ * 2.9 + bt * 1.1)
-                                + 0.01 * sin(x * aspect * 6.2832 * 4.3 + 4.1 + vZ * 0.9 - bt * 0.45);
-                    baseH *= 10.0 * x * (1.0 - x);   // 0 at the side edges, 2.5x at the center
+                                + 0.02 * sin(x * 6.2832 * 2.7 + 0.8 + vZ * 1.7 - uTime * 0.7)
+                                + 0.01 * sin(x * 6.2832 * 6.1 + 2.0 + vZ * 2.9 + uTime * 1.1)
+                                + 0.01 * sin(x * 6.2832 * 4.3 + 4.1 + vZ * 0.9 - uTime * 0.45);
+                    baseH *= 10.0 * x * (1.0 - x) / vAspect;
                     d = smax(d, baseH - y, JOIN);
 
                     // Noise overlay that follows the waves down: sampled in the same warped distance g
@@ -531,8 +527,8 @@ function Utils() {
                     // together with them. Added to the shape field, so it roughens edges and carves
                     // specks/holes where the shape is thin or near its border.
                     float un = 1.0 - y;
-                    float gn = un - (1.0 - 1.0 / BOTTOM_SPEEDUP) * 0.5 * un * un;
-                    float nz = fbm(vec2(x * NOISE_X * aspect, (gn - uTime * speed / NOISE_REF_FREQ) * NOISE_Y));
+                    float gn = un - (1.0 - 1.0 / (BOTTOM_SPEEDUP * vAspect)) * 0.5 * un * un;
+                    float nz = fbm(vec2(x * NOISE_X, (gn - uTime / (NOISE_REF_FREQ * vAspect)) * NOISE_Y * vAspect));
                     d += NOISE_AMT * (nz - 0.5) * 2.0;
 
                     // hard threshold with ~1px antialiasing

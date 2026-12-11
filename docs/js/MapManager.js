@@ -153,7 +153,7 @@ function MapManager() {
 						glb.scene.position.y = 0.01;
 						glb.scene.position.z = 0.02;
 
-						maps[ mapName ].add( /*glb.scene*/new THREE.Group() );
+						maps[ mapName ].add( glb.scene );
 
 						record[ url ] = true;
 
