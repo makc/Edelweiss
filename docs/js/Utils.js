@@ -397,7 +397,7 @@ function Utils() {
                 // horizontal surface shader
                 float horizontal() {
                     const float FREQ  = 15.0;   // waves across the plane (higher = shorter period)
-                    const float SPEED = 1.5;    // waves per second
+                    const float SPEED = 2.0;    // waves per second
                     const float WARP  = -15.0;  // bend: radians of static phase displacement at uv.y = 1
                     const float BREAK = 0.4;    // breakup: line width (fraction of a period) removed where noise is high; full strength everywhere
                     const float AMP   = 0.8;    // wave height vs. ramp; keep < 1 so y=0 is white, y=1 is black
@@ -529,7 +529,7 @@ function Utils() {
                     float un = 1.0 - y;
                     float gn = un - (1.0 - 1.0 / (BOTTOM_SPEEDUP * vAspect)) * 0.5 * un * un;
                     float nz = fbm(vec2(x * NOISE_X, (gn - uTime / (NOISE_REF_FREQ * vAspect)) * NOISE_Y * vAspect));
-                    d += NOISE_AMT * (nz - 0.5) * 2.0;
+                    d += NOISE_AMT * (nz - 0.3) / 0.7;
 
                     // hard threshold with ~1px antialiasing
                     float w = ${ canFWidth ? 'max(fwidth(d), 1e-5)' : '1e-5' };
