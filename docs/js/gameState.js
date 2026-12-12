@@ -693,6 +693,7 @@ function GameState() {
             domJoystickContainer,
             document.getElementById('char-container'),
             document.getElementById('talk-container'),
+            document.getElementById('photo-camera'),
             document.getElementById('stamina-bar')
         ].forEach( element => element.remove() );
 

@@ -356,6 +356,12 @@
         }
 
         @media screen and ( min-height: 760px ) and ( min-width: 760px ) {
+            /*
+            #photo-camera {
+                transform: scale(1.7067);
+                transform-origin: 0 0;
+            }
+            */
             #joystick-container {
                 transform: scale(1.7067);
                 transform-origin: -45px 25px;
@@ -577,6 +583,23 @@
                     background-image: url( 'assets/stamina-backgorund.png' );
                 }
 
+
+        #photo-camera {
+            position: fixed;
+            left: 20px;
+            top: 50px;
+            width: 75px;
+            height: 75px;
+            cursor: pointer;
+            display: none;
+        }
+        #photo-camera:hover {
+            filter:
+                drop-shadow( 3px  0px 0px white)
+                drop-shadow(-3px  0px 0px white)
+                drop-shadow( 0px  3px 0px white)
+                drop-shadow( 0px -3px 0px white);
+        }
 
 
         #overlay {
@@ -823,6 +846,7 @@
     <script src="js/soundMixer.js"></script>
     <script src="js/userTiles.js"></script>
     <script src="js/credits.js" defer></script>
+    <script src="js/share.js" defer></script>
 
 </head>
 
@@ -850,6 +874,8 @@
     <canvas id="world"></canvas>
 
     <div id="stamina-bar"></div>
+
+    <img id="photo-camera" src="assets/camera.png" onclick="share()" />
 
     <div id="overlay"></div>
 

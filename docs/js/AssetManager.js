@@ -413,8 +413,9 @@ function AssetManager() {
 			const model = THREE.SkeletonUtils.clone( glb.scene );
 			miscModels.set( logicCube, model );
 
-			if ( ( logicCube.tag == 'chiral_crystal.glb' ) ||
-			     ( logicCube.tag == 'key.glb' ) ) {
+			if ( logicCube.tag.includes( 'chiral_crystal.glb' ) ||
+			     logicCube.tag.includes( 'photo-camera.glb' ) ||
+			     logicCube.tag.includes( 'key.glb' ) ) {
 				model.traverse( function (obj) {
 					if ( obj.type == 'Mesh' ) {
 						obj.castShadow = true;

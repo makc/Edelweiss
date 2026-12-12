@@ -120,7 +120,7 @@ function Interaction() {
 			/// ITEMS
 
 			case 'bonus-hidden-key' :
-				getBonus( 'boat-key' );
+				getBonus( 'bonus-key' );
 				break;
 
 			case 'bonus-dash' :
@@ -204,6 +204,10 @@ function Interaction() {
 
 
 			///// MISC
+
+			case 'photo-camera' :
+				getBonus( 'bonus-camera' );
+				break;
 
 			case 'water' :
                 gameState.die();
@@ -558,10 +562,6 @@ function Interaction() {
 			message : '+ 15% climbing speed'
 		},
 
-
-
-
-
 		/////// ITEMS
 
 		'bonus-dash' : {
@@ -592,7 +592,7 @@ function Interaction() {
 
 			},
 
-			message : 'Your hands just got stronger! <br>You should now be able to glide in the air.'
+			message : 'Your hands just got stronger!<br>You should now be able to glide in the air.'
 
 		},
 
@@ -628,7 +628,28 @@ function Interaction() {
 
 		},
 
-		'boat-key' : {
+		////// MISC
+
+		'bonus-camera' : {
+
+			isFound: false,
+
+			onGet : function() {
+
+				document.getElementById( 'photo-camera' ).style.display = 'block';
+
+				const cameraGroup = scene.getObjectByName( 'photo-camera' );
+				if ( cameraGroup ) {
+					cameraGroup.visible = false;
+				}
+
+			},
+
+			message : 'Oh look, a camera!<br>Now you can snap a pic and share with a friend!'
+
+		},
+
+		'bonus-key' : {
 
 			isFound: 1, // == true, but is not ;)
 
@@ -1501,7 +1522,7 @@ function Interaction() {
 					gameState.setSavedPosition( 10 );
 				}, end: true },
 				{ label: 'boat', m: 'Okay, you may take the key. Thanks for playing!', onCall: ()=> {
-					enableHiddenBonus( 'boat-key' );
+					enableHiddenBonus( 'bonus-key' );
 				}, end: true  }
 			],
 			onEnd: ()=> {
