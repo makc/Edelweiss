@@ -608,7 +608,7 @@ function Interaction() {
 
 			},
 
-			message: 'Keep on keeping on!'
+			message: '+ <span style="transform:scale(1.5);display:inline-block;margin:0 5px;">♾️</span> grip strength'
 
 		},
 
