@@ -344,9 +344,10 @@ function Utils() {
         material.onBeforeCompile = function( p ) {
 
             const now = Date.now();
-            p.uniforms.uTime = {
+            p.uniforms.uLoopTime = {
                 get value() {
-                    return ( Date.now() - now ) / 1000;
+                    const elapsedSeconds = ( Date.now() - now ) / 1000;
+                    return elapsedSeconds % 27.0;
                 }
             };
 
@@ -368,23 +369,27 @@ function Utils() {
                 varying vec3 vNormal;
                 varying vec2 vUv;
                 varying float vZ;
-                uniform float uTime;
+                uniform float uLoopTime; // JS: (elapsedSeconds % 27.0)
+                const float PERIOD     = 27.0;    // keep identical to the JS value
+                const float LOOP_CELLS = 225.0;   // = round(NOISE_Y / NOISE_REF_FREQ * PERIOD) = 25/3 * 27
+                const float W0         = 6.2832 / PERIOD;
 
                 float hash(vec2 p) {
                     p = fract(p * vec2(123.34, 456.21));
                     p += dot(p, p + 45.32);
                     return fract(p.x * p.y);
                 }
-                float noise(vec2 p) {
+                float noise(vec2 p, float per) {
                     vec2 i = floor(p), f = fract(p);
                     f = f * f * (3.0 - 2.0 * f);
-                    return mix(mix(hash(i),                   hash(i + vec2(1.0, 0.0)), f.x),
-                            mix(hash(i + vec2(0.0, 1.0)),  hash(i + vec2(1.0, 1.0)), f.x), f.y);
+                    float y0 = mod(i.y, per), y1 = mod(i.y + 1.0, per);
+                    return mix(mix(hash(vec2(i.x, y0)), hash(vec2(i.x + 1.0, y0)), f.x),
+                               mix(hash(vec2(i.x, y1)), hash(vec2(i.x + 1.0, y1)), f.x), f.y);
                 }
                 float fbm(vec2 p) {
-                    float v = 0.0, a = 0.5;
-                    for (int i = 0; i < 3; i++) { v += a * noise(p); p *= 2.0; a *= 0.5; }
-                    return v / 0.875;   // normalise to ~0..1
+                    float v = 0.0, a = 0.5, per = LOOP_CELLS;
+                    for (int i = 0; i < 3; i++) { v += a * noise(p, per); p *= 2.0; a *= 0.5; per *= 2.0; }
+                    return v / 0.875;
                 }
 
                 // Phase shift (radians) as a function of uv.x: sum of two sines.
@@ -404,20 +409,23 @@ function Utils() {
                     const float DECAY = 6.0;    // how fast lines thin down in the first part (higher = faster)
                     const float FAR_W = 0.15;   // line width (fraction of a period) that far lines settle at
                     const float TAPER_START = 0.75;  // uv.y where far lines start tapering to nothing
-                    const float WHITE_BASE = 0.05;   // mean height (uv.y) of the always-white strip at the start
+                    const float WHITE_BASE = 0.17;   // mean height (uv.y) of the always-white strip at the start
                     const float WHITE_VAR  = 0.008;  // how much xShift (radians) moves its upper edge, in uv.y per radian
                     const float WHITE_SOFT = 0.1;   // half-width (uv.y) of the strip's soft upper edge
+                    const float H_WRAP = 27.0;   // crests before the noise pattern repeats; must divide SPEED * PERIOD (= 54)
 
                     // Static bend (NO time term): the wave travels through a fixed distorted
                     // landscape, so lines are straight at y=0 and increasingly bent further on.
                     // (Keep WARP * max-slope of bend below 2*pi*FREQ so phase stays monotonic in y.)
                     float bend  = fbm(vec2(vUv.x * 1.6, vUv.y * 0.8)) - 0.5;
-                    float phase = (vUv.y * FREQ - uTime * SPEED) * 6.2832 + bend * WARP * vUv.y * vUv.y + xShift(vUv.x);
+                    float phase = vUv.y * FREQ * 6.2832 + bend * WARP * vUv.y * vUv.y + xShift(vUv.x) - uLoopTime * SPEED * 6.2832;
                     float wave  = sin(phase) * 0.5 + 0.5;
 
-                    // Per-crest random pattern, a function of (x, phase) only. A point riding
-                    // the wave has constant phase, so n is constant for it.
-                    float n = fbm(vec2(vUv.x * 3.0, phase / 6.2832 * 1.7));
+                    // per-crest noise: crest index folded into 0..H_WRAP-1
+                    float p  = phase / 6.2832;
+                    float k  = floor(p - 0.75);              // crest boundaries sit at the wave troughs (phase = 3π/2 + 2πk)
+                    float pw = p - k + mod(k, H_WRAP);       // always in 0.75 .. 28.75
+                    float n  = fbm(vec2(vUv.x * 3.0, pw * 1.7));
                     n = smoothstep(0.3, 0.7, n);              // fbm clusters near 0.5; stretch to 0..1 so some spots stay intact
 
                     // Brightness = ramp + wave - breakup.
@@ -456,7 +464,7 @@ function Utils() {
                 // One column: signed "distance" (positive inside the white shape).
                 // half-width = MIN_HW + beads + swell, and every extra term is >= 0, so the
                 // column can never get thinner than MIN_HW anywhere between the top and bottom.
-                float colField(float x, float y, float cx, float yTop, float amp, float freq, float ph, float speed) {
+                float colField(float x, float y, float cx, float yTop, float amp, float freq, float ph, float tb) {
                     const float BOTTOM_SPEEDUP = 7.0;  // how many times faster pulses fall at the bottom than at the top
                     const float BEAD_HW = 0.02;  // extra half-width at the crest of a bead
                     const float MIN_HW  = 0.01;  // guaranteed minimum half-width (uv.x) of every column, top to bottom
@@ -467,7 +475,7 @@ function Utils() {
                     float u = 1.0 - y;                                       // distance down from the top
                     // warped distance: pulses speed up and beads stretch toward the bottom
                     float g = u - (1.0 - 1.0 / BOTTOM_SPEEDUP) * 0.5 * u * u;
-                    float phase = (g * freq - uTime * speed + ph) * 6.2832;  // pulses travel downward
+                    float phase = (g * freq - tb + ph) * 6.2832;  // pulses travel downward
                     float bead  = pow(0.5 + 0.5 * sin(phase), 1.5);          // 0..1, narrower peaks
                     float hw = MIN_HW + BEAD_HW * amp * (0.5 + 0.5 * u) * bead + SWELL * u * u;
                     // pointed top: exponential taper over the column's whole height (yTop down to y = 0),
@@ -508,17 +516,20 @@ function Utils() {
                         float amp  = mix(0.6, 1.3, hash11(fi * 4.1 + 2.0));    // how strong this column's beads are
                         float freq = mix(5.0, 9.0, hash11(fi * 4.1 + 3.0));    // bead density
                         float ph   = hash11(fi * 4.1 + 4.0);
+                        // bead time in cycles: a whole number of cycles per PERIOD
+                        float cyc = max(1.0, floor(vAspect * PERIOD + 0.5));
+                        float tb  = uLoopTime / PERIOD * cyc;
                         // column tops: golden-ratio spread, rotated by vZ, so heights are well varied
                         float yTop = mix(TOP_MIN, TOP_MAX, fract(fi * 0.6180339 + hash11(99.0)));
-                        d = smax(d, colField(x, y, cx, yTop, amp, freq, ph, vAspect), JOIN);
+                        d = smax(d, colField(x, y, cx, yTop, amp, freq, ph, tb), JOIN);
                     }
 
                     // wavy white base along the bottom edge: three sines drifting in different
                     // directions and speeds, so the outline keeps changing shape (not just sliding)
                     float baseH = 0.05
-                                + 0.02 * sin(x * 6.2832 * 2.7 + 0.8 + vZ * 1.7 - uTime * 0.7)
-                                + 0.01 * sin(x * 6.2832 * 6.1 + 2.0 + vZ * 2.9 + uTime * 1.1)
-                                + 0.01 * sin(x * 6.2832 * 4.3 + 4.1 + vZ * 0.9 - uTime * 0.45);
+                                + 0.02 * sin(x * 6.2832 * 2.7 + 0.8 + vZ * 1.7 - uLoopTime * W0 * 3.0)
+                                + 0.01 * sin(x * 6.2832 * 6.1 + 2.0 + vZ * 2.9 + uLoopTime * W0 * 5.0)
+                                + 0.01 * sin(x * 6.2832 * 4.3 + 4.1 + vZ * 0.9 - uLoopTime * W0 * 2.0);
                     baseH *= 10.0 * x * (1.0 - x) / vAspect;
                     d = smax(d, baseH - y, JOIN);
 
@@ -528,7 +539,7 @@ function Utils() {
                     // specks/holes where the shape is thin or near its border.
                     float un = 1.0 - y;
                     float gn = un - (1.0 - 1.0 / (BOTTOM_SPEEDUP * vAspect)) * 0.5 * un * un;
-                    float nz = fbm(vec2(x * NOISE_X, (gn - uTime / (NOISE_REF_FREQ * vAspect)) * NOISE_Y * vAspect));
+                    float nz = fbm(vec2(x * NOISE_X, gn * NOISE_Y * vAspect - uLoopTime / PERIOD * LOOP_CELLS));
                     d += NOISE_AMT * (nz - 0.3) / 0.7;
 
                     // hard threshold with ~1px antialiasing
