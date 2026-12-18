@@ -718,6 +718,13 @@ function Atlas() {
 
 		};
 
+		if ( controler.permission.dontSlip ) {
+			// do not slip if they've got infinite grip strength
+			if ( xCollision.majorWallType == 'wall-slip' ) {
+				xCollision.majorWallType = 'wall-hard';
+			};
+		};
+
 		return xCollision ;
 
 		// Check for collistion with the player at one given stage

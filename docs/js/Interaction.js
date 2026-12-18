@@ -603,6 +603,7 @@ function Interaction() {
 			onGet : function() {
 
 				controler.permission.airborne = true ;
+				controler.permission.dontSlip = true ;
 
 				assetManager.deleteBonus( 'chiral_crystal.glb' );
 
@@ -1501,7 +1502,7 @@ function Interaction() {
 					get question() {
 						return stamina.params.stamina < 9
 							? 'There are still more flowers to find, would you like to keep looking?'
-							: 'Oh, you want to ride my boat?'
+							: 'Oh, you want to borrow my boat?'
 					},
 					get answers() {
 						return stamina.params.stamina < 9
