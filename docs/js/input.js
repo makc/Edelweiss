@@ -9,6 +9,14 @@ function Input() {
 
     const domActionButton = document.getElementById('action-button');
 
+    function hapticFeedback() {
+        // while it seems like a good idea in terms of
+        // accessibility, having the phone vibrate all
+        // the time is very annoying
+
+        //navigator.vibrate?.( 20 );
+    };
+
     // Movement
     var moveKeys = [];
     var tempDirArray ;
@@ -104,11 +112,7 @@ function Input() {
 
             if ( joystickState != joystickAngle ) {
 
-                if ( window.navigator.vibrate) {
-
-                    window.navigator.vibrate( 20 );
-
-                };
+                hapticFeedback();
 
                 joystickState = joystickAngle ;
 
@@ -153,11 +157,7 @@ function Input() {
         domActionButton.style.opacity = '1.0' ;
         domActionButton.classList.remove( 'release-button' );
         domActionButton.classList.add( 'push-button' );
-        if ( window.navigator.vibrate) {
-
-            window.navigator.vibrate( 20 );
-            
-        };
+        hapticFeedback();
 
     });
 
@@ -183,11 +183,7 @@ function Input() {
         domActionButton.style.opacity = '0.5' ;
         domActionButton.classList.remove( 'push-button' );
         domActionButton.classList.add( 'release-button' );
-        if ( window.navigator.vibrate) {
-
-            window.navigator.vibrate( 20 );
-            
-        };
+        hapticFeedback();
 
     });
 

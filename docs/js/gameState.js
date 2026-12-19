@@ -306,10 +306,12 @@ function GameState() {
 
 	// This function is called when the player fell from too high.
 	// Show a black screen, wait one second, respawn, remove black screen.
-	function die( hasCrashed ) {
+	function die( options ) {
+
+        const { crashed, silent } = options ?? {} ;
 
 		params.isDying = true ;
-		if ( hasCrashed ) params.isCrashing = true ;
+		if ( crashed ) params.isCrashing = true ;
 
 		domBlackScreen.classList.remove( 'hide-black-screen' );
 		domBlackScreen.classList.add( 'show-black-screen' );
@@ -329,6 +331,14 @@ function GameState() {
             };
 
         }, 250 );
+
+        if ( !silent ) {
+
+            // vibrate longer when drowning 🥲
+
+            navigator.vibrate?.( crashed ? 100 : 300 );
+
+        };
 
     };
 

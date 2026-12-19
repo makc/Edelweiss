@@ -179,7 +179,11 @@ function Atlas() {
 
 		};
 
-		if ( gateName == 'init' ) gameState.die();
+		if ( gateName == 'init' ) {
+
+			gameState.die( { silent: true } );
+
+		};
 
 	};
 

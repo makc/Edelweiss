@@ -158,6 +158,12 @@ function Controler( player ) {
 
     //
 
+    const VIBRATION_TINY  =  10;
+    const VIBRATION_SHORT =  60;
+    const VIBRATION_LONG  = 120;
+
+    //
+
     function startAction( name, duration, endVec, startAngle, endAngle ) {
 
         // Check that the final p osition of the action will no be in a cube
@@ -252,6 +258,17 @@ function Controler( player ) {
 
     };
 
+    //
+
+    function wasFlyingFor( ms ) {
+
+        return (
+            flyingStartTimestamp &&
+            ( Date.now() - flyingStartTimestamp > ms )
+        );
+
+    };
+
     ////////////
     /// UPDATE
     ////////////
@@ -333,6 +350,9 @@ function Controler( player ) {
             dashCount += delta * 1000 ;
 
             if ( dashCount >= DASHTIME && permission.dash ) {
+                if ( !state.chargingDash ) {
+                    navigator.vibrate?.( VIBRATION_LONG );
+                };
                 state.chargingDash = true ;
             };
 
@@ -635,6 +655,8 @@ function Controler( player ) {
         if ( yCollision.point != undefined ) {
 
             hasDoubledJumped = false ;
+
+            let justCrashed = false ;
             
             if ( state.isFlying &&
                  !state.isClimbing &&
@@ -648,7 +670,9 @@ function Controler( player ) {
                     deathTimeoutToken = undefined ;
 
                     charaAnim.die();
-                    gameState.die( true );
+                    gameState.die( { crashed: true } );
+
+                    justCrashed = true ;
 
                 } else {
 
@@ -665,6 +689,12 @@ function Controler( player ) {
 
             // Player stands on the ground
             if ( yCollision.direction == 'down' ) {
+
+                if ( hitGroundRecovering == HITGROUNDRECOVERYTIME ) {
+                    navigator.vibrate?.( VIBRATION_SHORT );
+                } else if ( !justCrashed && !state.isSlipping && wasFlyingFor ( 100 ) ) {
+                    navigator.vibrate?.( VIBRATION_TINY );
+                };
 
                 state.isFlying = false ;
                 player.position.y = yCollision.point ;
@@ -821,7 +851,7 @@ function Controler( player ) {
 
                     deathTimeoutToken = undefined ;
 
-                    gameState.die();
+                    gameState.die( { silent: true } );
 
                 }, FALL_DEATH_TIMEOUT );
 
@@ -872,7 +902,7 @@ function Controler( player ) {
                         deathTimeoutToken = undefined ;
 
                         charaAnim.die();
-                        gameState.die( true );
+                        gameState.die( { crashed: true } );
 
                     } else {
 
@@ -1573,6 +1603,12 @@ function Controler( player ) {
 
             if ( isClimbing ) {
 
+                if ( wasFlyingFor( 300 ) ) {
+                    navigator.vibrate?.( VIBRATION_SHORT );
+                } else if ( wasFlyingFor( 100 ) ) {
+                    navigator.vibrate?.( VIBRATION_TINY );
+                };
+
                 hasDoubledJumped = false ;
 
                 state.isClimbing = true ;
@@ -1769,6 +1805,7 @@ function Controler( player ) {
 
             if ( state.isFlying ) {
                 hasDoubledJumped = true ;
+                navigator.vibrate?.( VIBRATION_LONG ) ;
             };
 
             // Animate the jump

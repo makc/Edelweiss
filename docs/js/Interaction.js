@@ -689,6 +689,8 @@ function Interaction() {
 
 			bonuses[ bonusName ].isFound = true ;
 
+			navigator.vibrate?.( 300 );
+
 		};
 
 	};
