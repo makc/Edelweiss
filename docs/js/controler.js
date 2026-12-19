@@ -45,7 +45,6 @@ function Controler( player ) {
     const SWITCHTILEDURATION = 250 ;
     const PULLUNDERDURATION = 250 ;
     const HAULDOWNDURATION = 250 ;
-    const LANDWALLDURATION = 250 ;
 
     const DISTANCEINTERNALSWITCH = 0.15 ;
     const HAULDOWNLIMIT = -0.02 ;
