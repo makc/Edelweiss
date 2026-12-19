@@ -19,6 +19,7 @@ function AssetManager() {
 	const OFFSET_EDELWEISS = new THREE.Vector3( 0, 0.1, 0 );
 
 	const particleMaterial = new THREE.MeshBasicMaterial({ color:0xffffff });
+	const blackParticleMaterial = new THREE.MeshBasicMaterial({ color: 0 });
 
 	// What graph the player is currently playing in ?
 	var currentGraph = 'mountain' ;
@@ -424,8 +425,19 @@ function AssetManager() {
 					}
 				} );
 
-				// enable removing it via deleteBonus call
-				bonusCubes[ logicCube.tag ] = logicCube;
+				if ( logicCube.tag.includes( 'chiral_crystal.glb' ) ) {
+					// add black particles
+					const group = new THREE.Group();
+					group.rotation.y = Math.PI / 2;
+					group.scale.setScalar( 1.4 );
+					model.add( group );
+					model.getObjectByProperty( 'type', 'Mesh' ).onBeforeRender = utils.makeSpecialParticles(
+						model, group, blackParticleMaterial
+					).update;
+
+					// enable removing it via deleteBonus call
+					bonusCubes[ logicCube.tag ] = logicCube;
+				}
 			}
 
 			else {

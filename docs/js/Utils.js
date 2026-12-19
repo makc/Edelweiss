@@ -202,6 +202,38 @@ function Utils() {
 
     };
 
+    // Special particles for the fire and chiral crystals only
+
+    function makeSpecialParticles( parent, container, material ) {
+        const place = function ( particle, p ) {
+            particle.position.y = p;
+            particle.position.x = particle.userData.q * 0.2 - 0.1 + 0.05 * Math.sin( 7 * p + particle.userData.r );
+            particle.position.z = particle.userData.r * 0.2 - 0.1;
+            particle.scale.setScalar(
+                Math.min( 0.2, 0.5 * ( 1 - p ) )
+            );
+        };
+
+        return makeParticles( parent, {
+            container, count: 7, material,
+            init: function ( particle ) {
+                particle.userData.q = Math.random();
+                particle.userData.r = Math.random();
+                place( particle, Math.random() );
+            },
+            update: function ( particle ) {
+                particle.parent.rotation.y = 0;
+
+                particle.position.y += 0.003;
+                if( particle.position.y > 1 ) {
+                    particle.position.y = 0;
+                };
+
+                place( particle, particle.position.y );
+            }
+        });
+    };
+
     function makeFire( group ) {
         const color = '#f90'
         const light = new THREE.PointLight( color, 1, 1 );
@@ -217,34 +249,7 @@ function Utils() {
             color, blending: THREE.AdditiveBlending, transparent: true
         });
 
-		const place = function ( particle, p ) {
-			particle.position.y = p;
-			particle.position.x = particle.userData.q * 0.2 - 0.1 + 0.05 * Math.sin( 7 * p + particle.userData.r );
-			particle.position.z = particle.userData.r * 0.2 - 0.1;
-			particle.scale.setScalar(
-                Math.min( 0.2, 0.5 * ( 1 - p ) )
-            );
-		};
-
-        const particles = makeParticles( group, {
-			container: group, count: 7,
-			material: particleMaterial,
-			init: function ( particle ) {
-				particle.userData.q = Math.random();
-				particle.userData.r = Math.random();
-				place( particle, Math.random() );
-			},
-			update: function ( particle ) {
-                particle.parent.rotation.y = 0;
-
-				particle.position.y += 0.003;
-				if( particle.position.y > 1 ) {
-				    particle.position.y = 0;
-				};
-
-				place( particle, particle.position.y );
-			}
-		});
+        const particles = makeSpecialParticles( group, group, particleMaterial );
 
         const centers = [
             [ 0, 0, 0 ], [ 0.2, 0, 0 ], [ -0.2, 0, 0 ]
@@ -253,7 +258,7 @@ function Utils() {
         const fire = group.getObjectByName( 'Fire' );
         fire.geometry.scale( 1, 1, 0.5 );
         fire.castShadow = false;
-		fire.receiveShadow = false;
+        fire.receiveShadow = false;
         fire.material = new THREE.ShaderMaterial( {
             uniforms: {
                 uCenter0: { get value() {
@@ -578,6 +583,7 @@ function Utils() {
     return {
         makeFire,
         makeParticles,
+        makeSpecialParticles,
         makeWaterfalls,
         calculateCameraFov,
         randomDisplayName,
