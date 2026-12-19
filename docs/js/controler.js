@@ -817,7 +817,16 @@ function Controler( player ) {
             if ( state.isGliding ) {
 
                 // set gliding fall speed
-                speedUp = permission.airborne ? 0 : -0.1 ;
+                speedUp = -0.1 ;
+
+                // before permission.airborne was just a part of debug mode
+                // now it can be set by an infinite grip strength bonus too
+                // in this case we want the player to descend while gliding
+                if ( permission.airborne && !permission.dontSlip ) {
+
+                    speedUp = 0 ;
+
+                };
 
             } else if ( state.isClimbing ) {
 

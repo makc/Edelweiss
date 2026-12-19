@@ -1581,6 +1581,7 @@ function Atlas() {
 
 			controler.permission.gliding = true ;
 			controler.permission.airborne = true ;
+			controler.permission.dontSlip = false ;
 
 
 			document.getElementById( 'gui' ).style.display = 'block';
