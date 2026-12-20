@@ -577,6 +577,120 @@ function Utils() {
         return material;
     };
 
+    function makeWaterRipples() {
+        const material = new THREE.ShadowMaterial();
+
+        const canFWidth = renderer.getContext().getSupportedExtensions().includes( 'OES_standard_derivatives' );
+        if ( canFWidth ) {
+            material.extensions = {
+                derivatives: true
+            };
+        };
+
+        material.onBeforeCompile = function( p ) {
+
+            const now = Date.now();
+            p.uniforms.uLoopTime = {
+                get value() {
+                    const elapsedSeconds = ( Date.now() - now ) / 1000;
+                    return elapsedSeconds % 42.0;
+                }
+            };
+
+            p.uniforms.uPlayerPosition = {
+                value: atlas.player.position
+            };
+
+            p.vertexShader = `
+                varying vec2 vUv;
+                ${ p.vertexShader.replace(/}\s*$/, '') }
+                vUv = uv;
+            }`;
+
+            p.fragmentShader = `
+                uniform float uLoopTime;
+                uniform vec3 uPlayerPosition;
+                varying vec2 vUv;
+
+                #define TAU         6.2831853
+                #define WATER_DEEP  vec3(0.040, 0.230, 0.470)
+                #define WATER_MID   vec3(0.075, 0.380, 0.640)
+
+                vec2 hash2(vec2 p) {
+                    vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+                    q += dot(q, q.yzx + 33.33);
+                    return fract((q.xx + q.yz) * q.zy);
+                }
+
+                // Gradient of one lattice corner. Gradients rotate with time (flow noise).
+                float corner(vec2 cell, vec2 per, vec2 d, float a) {
+                    vec2 h = hash2(mod(cell, per) + per);
+                    float ang = h.x * TAU + a * (h.y < 0.5 ? -1.0 : 1.0);
+                    return dot(vec2(cos(ang), sin(ang)), d);
+                }
+
+                // Periodic gradient noise, roughly -0.7..0.7. "per" must be whole numbers.
+                float noise(vec2 uv, vec2 per, float a) {
+                    vec2 p = uv * per;
+                    vec2 i = floor(p), f = fract(p);
+                    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+                    return mix(mix(corner(i,                  per, f,                  a),
+                                corner(i + vec2(1.0, 0.0), per, f - vec2(1.0, 0.0), a), u.x),
+                            mix(corner(i + vec2(0.0, 1.0), per, f - vec2(0.0, 1.0), a),
+                                corner(i + vec2(1.0, 1.0), per, f - vec2(1.0, 1.0), a), u.x), u.y);
+                }
+
+                // Ripple profile: narrow crests, wide troughs
+                float ridge(float phase) {
+                    return pow(0.5 + 0.5 * sin(phase), 1.6);
+                }
+
+                float height(vec2 uv, float w) {
+                    // Distortion that makes the lines wander, fork and merge
+                    float warp = 4.5 * noise(uv, vec2(4.0, 6.0), w)
+                            + 2.2 * noise(uv, vec2(9.0, 13.0), -w)
+                            + 0.8 * noise(uv, vec2(23.0, 29.0), 2.0 * w);
+
+                    // Main ripples
+                    float amp = 0.7 + 0.8 * noise(uv, vec2(5.0, 9.0), w);
+                    float h = amp * ridge(TAU * dot(uv, vec2(2.0, 17.0)) + warp - 3.0 * w);
+
+                    // Secondary ripples crossing at a slight angle
+                    float amp2 = 0.3 + 0.5 * noise(uv, vec2(7.0, 7.0), -w);
+                    h += amp2 * ridge(TAU * dot(uv, vec2(-1.0, 29.0)) + 1.3 * warp - 5.0 * w);
+
+                    // Fine chop, stretched horizontally
+                    h += 0.30 * noise(uv, vec2(14.0, 34.0),  2.0 * w);
+                    h += 0.14 * noise(uv, vec2(34.0, 70.0), -3.0 * w);
+
+                    return h;
+                }
+
+                ${ p.fragmentShader.replace(/gl_FragColor.*$/s, '') }
+
+                float w = TAU * uLoopTime;
+                float e = 0.002;
+                vec2 o = vec2(0.0, e);
+                vec2 uv = vec2(vUv.x * 80.0, vUv.y * 180.0);
+                float slope = 0.0085 * (height(uv - o, w) - height(uv + o, w)) / (2.0 * e);
+
+                // Threshold
+                float th = 0.5 - vUv.y - uPlayerPosition.z * 0.003;
+                th = 0.12 + th * 100.0;
+
+                float aa = ${ canFWidth ? 'max(fwidth(slope), 1e-5)' : '1e-5' };
+                float lightOrDark = smoothstep(th - aa, th + aa, slope);
+
+                float shade = 0.7 + 0.3 * getShadowMask();
+
+                gl_FragColor = vec4(mix(WATER_DEEP, WATER_MID, lightOrDark) * shade, 1.0);
+
+                #include <fog_fragment>
+            }`;
+        };
+
+        return material;
+    };
 
 
 
@@ -585,6 +699,7 @@ function Utils() {
         makeParticles,
         makeSpecialParticles,
         makeWaterfalls,
+        makeWaterRipples,
         calculateCameraFov,
         randomDisplayName,
         randomString,

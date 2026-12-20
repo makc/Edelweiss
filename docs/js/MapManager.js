@@ -219,6 +219,25 @@ function MapManager() {
 						group = group.children[0];
 					}
 
+					if( url.includes( '/0.glb' ) ) {
+
+						// add large water plane with the same bounding volume as 0.glb
+
+						const water = new THREE.Mesh(
+							new THREE.PlaneBufferGeometry( 300, 300 )
+								.rotateX( -Math.PI / 2 ).translate( 0, 0.45, 0 ),
+							utils.makeWaterRipples()
+						);
+						water.receiveShadow = true;
+
+						const mesh = group.getObjectByProperty( 'type', 'Mesh' );
+						mesh.geometry.computeBoundingBox();
+						mesh.geometry.computeBoundingSphere();
+						water.geometry.boundingBox = mesh.geometry.boundingBox.clone();
+						water.geometry.boundingSphere = mesh.geometry.boundingSphere.clone();
+				        mesh.add( water );
+					}
+
 					group.name = url.replace( /^.*\//, 'file ' );
 					
 					maps[ mapName ].add( group );

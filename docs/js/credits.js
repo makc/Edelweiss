@@ -82,9 +82,6 @@ function rollCredits() {
                 uniform mat4 uInvModelView;
                 uniform float uTime;
                 uniform samplerCube uSky;
-                // apparently matrices are set by three all the time
-                uniform mat4 modelViewMatrix;
-                uniform mat4 projectionMatrix;
 
                 // based on https://www.shadertoy.com/view/7cByW1
                 #define BOAT_SPEED  3.0
