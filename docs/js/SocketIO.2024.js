@@ -104,8 +104,6 @@ function SocketIO() {
 
 	};
 
-	var last_idle = 0
-
 	var socket = {
 
 		emit: function( event, data ) {
@@ -116,8 +114,6 @@ function SocketIO() {
 			if( event === 'playerInfo' ) {
 
 				// the only event that we care about for now
-
-				if( (data.a !== 'idleGround') || (Date.now() - last_idle > 2024) )
 
 				database.ref( '/updates-2024/' + data.id ).set( {
 
@@ -135,8 +131,6 @@ function SocketIO() {
 					// whatever
 
 				} );
-
-				last_idle = data.a === 'idleGround' ? Date.now() : 0;
 
 			}
 
