@@ -1156,7 +1156,7 @@ function Interaction() {
 		input.params.isTouchScreen ? 'the thumbstick' : 'arrow buttons'
 	}</span>`
 
-	var crystalsIntro = `These crystals are packed with the energy that helps your muscles work more efficiently.`;
+	var crystalsIntro = 'These crystals are packed with the energy that helps your muscles work more efficiently.';
 	var crystalsIntroOnce = () => {
 		const afterStory = dialogues[ 'npc-dash-after' ].story;
 		if ( afterStory[ 0 ].m === crystalsIntro ) {
@@ -1164,13 +1164,20 @@ function Interaction() {
 		}
 	};
 
-	var gliderIntro = `With enough grip strength you can can turn any large piece of cloth into a paraglider.`;
+	var gliderIntro = 'With enough grip strength you can can turn any large piece of cloth into a paraglider.';
 	var gliderIntroOnce = () => {
 		const afterStory = dialogues[ 'npc-glide-after' ].story;
 		if ( afterStory[ 0 ].m === gliderIntro ) {
 			afterStory.shift();
 		}
 	};
+
+	var goldenCrystalsCount = 0;
+	var goldenCrystalsLore = [
+		'White crystals are all over the place, but golden ones are hard to find.',
+		'Golden crystals don&rsquo;t come cheap, seeing how hard to come by they are.',
+		'They closed the mines when they realized the golden crystals weren&rsquo;t gold at all.'
+	];
 
 	var dialogues = {
 
@@ -1361,16 +1368,20 @@ function Interaction() {
 		'npc-respawn-2' : {
 			char: dialogueChars.alpinist,
 			story: [
-				{ m: 'Remember, the higher you climb, the harder you&rsquo;ll fall!' },
-				{ question: 'Would you like to recover in my tent when that happens?', answers: [
-					{ m: 'Umm... yes?', next: 'yes' },
-					{ m: 'Nope, I&rsquo;m good', next: 'no' }
+				{ get m() {
+					return goldenCrystalsLore[ goldenCrystalsCount % goldenCrystalsLore.length ]
+				} },
+				{ m: 'Howbeit they are unmatched for crafting durable gear.' },
+				{ question: 'Behold, these works of art over here are yours, for the right price. What say ye?', answers: [
+					{ m: 'Maybe later', next: 'yes' },
+					{ m: 'I&rsquo;m broke', next: 'no' }
 				] },
-				{ label: 'yes', m: 'Well then I&rsquo;ll see you soon.', onCall: ()=> {
+				{ label: 'yes', m: 'When things get rough and you wish you had these, I&rsquo;ll be here.', onCall: ()=> {
 					gameState.setSavedPosition( 2 );
 				}, end: true },
-				{ label: 'no', m: 'I&rsquo;ll be here when you change your mind.', end: true  }
-			]
+				{ label: 'no', m: 'Ugh, stop wasting my time and get lost 😠', end: true  }
+			],
+			onEnd: function() { goldenCrystalsCount++; }
 		},
 
 		'npc-respawn-3' : {

@@ -415,13 +415,13 @@ function AssetManager() {
 			miscModels.set( logicCube, model );
 
 			if ( logicCube.tag.includes( 'chiral_crystal.glb' ) ||
+			     logicCube.tag.includes( 'chiral_boots.glb' ) ||
 			     logicCube.tag.includes( 'photo-camera.glb' ) ||
 			     logicCube.tag.includes( 'key.glb' ) ) {
 				model.traverse( function (obj) {
 					if ( obj.type == 'Mesh' ) {
 						obj.castShadow = true;
 						obj.material.envMap = mapManager.reflectionCube;
-						obj.material.envMapIntensity = 1.3;
 					}
 				} );
 
@@ -431,7 +431,10 @@ function AssetManager() {
 					group.rotation.y = Math.PI / 2;
 					group.scale.setScalar( 1.4 );
 					model.add( group );
-					model.getObjectByProperty( 'type', 'Mesh' ).onBeforeRender = utils.makeSpecialParticles(
+
+					const mesh = model.getObjectByProperty( 'type', 'Mesh' );
+					mesh.material.envMapIntensity = 1.3;
+					mesh.onBeforeRender = utils.makeSpecialParticles(
 						model, group, blackParticleMaterial
 					).update;
 
