@@ -86,7 +86,7 @@ function Stamina() {
     /////////////////////////////////
 
     // Called by the controler module when player make movements
-    function reduceStamina( factor, update ) {
+    function reduceStamina( factor, update, showMessage ) {
 
         params.stamina -= factor ;
 
@@ -110,7 +110,7 @@ function Stamina() {
 
             params.stamina = 0 ;
 
-            if ( !params.playerKnowsStamina ) {
+            if ( showMessage && !params.playerKnowsStamina ) {
 
                 params.playerKnowsStamina = true ;
 

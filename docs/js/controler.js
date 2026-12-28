@@ -514,7 +514,7 @@ function Controler( player ) {
                      state.isSlipping ) {
 
                     if ( contactType != 'wall-slip' ) {
-                        stamina.reduceStamina( CLIMBPRICE * ( moveSpeedRatio * 2 ) );
+                        stamina.reduceStamina( CLIMBPRICE * ( moveSpeedRatio * 2 ), false, true );
                     };
 
                     CLIMBVEC.set( 0, moveSpeedRatio * CLIMBSPEED * vecInversion, 0 );
