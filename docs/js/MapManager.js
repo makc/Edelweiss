@@ -106,6 +106,8 @@ function MapManager() {
 							};
 						});
 
+						glb.scene.position.z += 0.02;
+
 						maps[ mapName ].add( glb.scene );
 
 						record[ url ] = true;
@@ -231,6 +233,12 @@ function MapManager() {
 							utils.makeWaterRipples()
 						);
 						water.receiveShadow = true;
+
+						water.onBeforeRender = function() {
+							const time = ( Date.now() % 3456 ) / 3456;
+							const boat = scene.getObjectByName( 'fishing_boat' );
+							boat.rotation.x = Math.PI + 0.04 * Math.sin( 2 * Math.PI * time );
+						};
 
 						const mesh = group.getObjectByProperty( 'type', 'Mesh' );
 						mesh.geometry.computeBoundingBox();
