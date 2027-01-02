@@ -219,7 +219,9 @@ function MapManager() {
 						group = group.children[0];
 					}
 
-					if( url.includes( '/0.glb' ) ) {
+					const chunkNumber = url.match(/\/(\d+)\.glb/)?.[1];
+
+					if( chunkNumber == '0' ) {
 
 						// add large water plane with the same bounding volume as 0.glb
 
@@ -236,6 +238,47 @@ function MapManager() {
 						water.geometry.boundingBox = mesh.geometry.boundingBox.clone();
 						water.geometry.boundingSphere = mesh.geometry.boundingSphere.clone();
 				        mesh.add( water );
+					}
+
+					// draco quantization and modelling errors made seams in the models
+					// ideally this is fixed in blender but I just can't be arsed /makc
+
+					else if( ( chunkNumber == '7' ) || ( chunkNumber == '11' ) || ( chunkNumber == '13' ) ) {
+
+						const previousMesh = maps[ mapName ]
+							.getObjectByName( `file ${ chunkNumber - 1 }.glb` )
+							.getObjectByProperty( 'type', 'Mesh' );
+
+						const previousBox = new THREE.Box3().setFromObject( previousMesh );
+
+						const a = new THREE.Vector3, b = new THREE.Vector3, threshold = 0.02;
+
+						group.traverse( function( mesh ) {
+							if( mesh.geometry ) {
+								for( let i = 0, p = mesh.geometry.getAttribute( 'position' ); i < p.count; i++ ) {
+									a.fromBufferAttribute( p, i );
+
+									if( a.z > previousBox.min.z - threshold ) {
+
+										let closestIndex = -1, closestDistance = Infinity;
+
+										for( let j = 0, q = previousMesh.geometry.getAttribute( 'position' ); j < q.count; j++ ) {
+											b.fromBufferAttribute( q, j );
+
+											const distance = a.distanceToSquared(b);
+
+											if( distance < closestDistance ) {
+												closestDistance = distance;
+												closestIndex = j;
+											}
+										}
+
+										p.setZ( i, previousMesh.geometry.getAttribute( 'position' ).getZ( closestIndex ) + threshold );
+									}
+								}
+							}
+						});
+
 					}
 
 					group.name = url.replace( /^.*\//, 'file ' );
